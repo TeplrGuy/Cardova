@@ -27,8 +27,9 @@ instead of requesting approval. Enforce the workflow from a trusted source befor
 a tamper-resistant policy.
 
 The repair guard checks both old and new paths, rejects test-file deletion or renaming, and sends
-binary changes and unsupported patch paths to a person. It is not a tamper-resistant policy when
-run from untrusted pull request code.
+binary changes, combined diffs, unsupported patch paths, and ambiguous hunk lines to a person.
+Lines in a hunk that start with `--- ` or `+++ ` are rejected because they resemble patch headers.
+The guard is not a tamper-resistant policy when run from untrusted pull request code.
 
 ## Start here
 ```bash

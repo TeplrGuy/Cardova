@@ -47,7 +47,24 @@ ROOT = Path(__file__).resolve().parent.parent
         ),
         ("--- a/app/../scripts/guard.py\n+++ b/app/../scripts/guard.py\n", 1, 10),
         ("diff --git a/app/data.bin b/app/data.bin\nBinary files differ\n", 1, 10),
+        ("diff --git a/tests/__init__.py b/tests/__init__.py\ndeleted file mode 100644\n", 1, 10),
+        (
+            (
+                "diff --cc tests/test_example.py\n--- a/tests/test_example.py\n"
+                "+++ b/tests/test_example.py\n@@@ -1,1 -1,1 +1,1 @@@\n--assert True\n++pass\n"
+            ),
+            1,
+            10,
+        ),
         ("--- /dev/null\n+++ b/tests/test_x.py\n@@ -0,0 +1 @@\n-assert True\n", 1, 10),
+        (
+            (
+                "--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n"
+                "--- a/scripts/guard.py\n+++ /dev/null\n@@ -1 +0,0 @@\n-guard\n"
+            ),
+            1,
+            10,
+        ),
         ("--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n", 0, 10),
         ("", 1, 10),
         ("--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n", 1, 0),

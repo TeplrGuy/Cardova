@@ -41,7 +41,9 @@ def files_and_lines(diff):
         return value
 
     for line in diff.splitlines():
-        if line.startswith("diff --git "):
+        if line.startswith(("diff --cc ", "diff --combined ", "@@@")):
+            errors.append("combined diffs cannot be inspected")
+        elif line.startswith("diff --git "):
             in_hunk = False
             match = re.fullmatch(r"diff --git a/([A-Za-z0-9._/-]+) b/([A-Za-z0-9._/-]+)", line)
             if not match:
@@ -61,10 +63,17 @@ def files_and_lines(diff):
                 errors.append(f"renames test file {old}")
         elif not in_hunk and line.startswith(("rename to ", "copy to ")):
             new = path(line.split(" ", 2)[2])
+        elif not in_hunk and line.startswith("deleted file mode "):
+            if old is None:
+                errors.append("deleted file has no inspectable source")
+            elif old.startswith("tests/"):
+                errors.append(f"deletes test file {old}")
         elif not in_hunk and (line.startswith("Binary files ") or line == "GIT binary patch"):
             errors.append("binary changes cannot be inspected")
         elif line.startswith("@@ "):
             in_hunk = True
+        elif in_hunk and line.startswith(("--- ", "+++ ")):
+            errors.append("ambiguous patch header or hunk line cannot be inspected")
         elif in_hunk and line.startswith("+"):
             if new is None: errors.append("added line has no inspectable destination")
             added.append((new, line[1:]))
