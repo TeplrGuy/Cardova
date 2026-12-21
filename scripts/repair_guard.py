@@ -53,10 +53,10 @@ def evaluate(diff, category, attempt, pol):
     return reasons
 
 def from_commit(ref):
-    msg = subprocess.run(["git", "log", "-1", "--format=%B", ref], capture_output=True, text=True, check=True).stdout
+    msg = subprocess.run(["git", "log", "-1", "--format=%B", ref], capture_output=True, check=True).stdout.decode("utf-8")
     m = re.search(r"^Agent-Repair:\s*([\w-]+);\s*attempt=(\d+)", msg, re.MULTILINE)
     if not m: return None
-    diff = subprocess.run(["git", "diff", f"{ref}~1", ref], capture_output=True, text=True, check=True).stdout
+    diff = subprocess.run(["git", "diff", f"{ref}~1", ref], capture_output=True, check=True).stdout.decode("utf-8")
     return diff, m.group(1), int(m.group(2))
 
 def main():

@@ -19,6 +19,13 @@ application IDs. Project `owner_id` values must contain the owner's Entra object
 Run `python -m app` to start the Waitress server, which listens on `PORT` (default `8000`) and
 `APP_HOST` (default `127.0.0.1`). Azure hosting must set `APP_HOST=0.0.0.0` to accept routed traffic.
 
+The local test-integrity check fails when tests or assertions are removed or new skips are added.
+In GitHub Actions, those changes require a human approval on the `test-integrity-review` environment
+for that workflow run. Repository administrators must configure at least one required reviewer for
+the environment; the review job fails if this protection is absent. Inspection errors fail the scan
+instead of requesting approval. Enforce the workflow from a trusted source before relying on it as
+a tamper-resistant policy.
+
 ## Start here
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
