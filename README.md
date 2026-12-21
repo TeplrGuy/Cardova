@@ -36,6 +36,27 @@ python scripts/demo.py low                          # or medium / high; --only N
 Publish to Azure DevOps (contoso-uni/Cardova) and GitHub (TeplrGuy/Cardova): `python scripts/publish.py` — see `docs/PUBLISH.md`.
 Run of show for each level: `docs/demos/` (README, DEMO-LOW, DEMO-MEDIUM, DEMO-HIGH).
 
+## Local performance smoke test
+
+Use a separate virtual environment for Locust because its dependencies conflict with the application's
+pinned dependencies. Start the application in one terminal. In another terminal, run:
+
+```powershell
+python -m venv .performance-venv
+.\.performance-venv\Scripts\python.exe -m pip install -r performance\requirements.txt
+.\.performance-venv\Scripts\python.exe -m locust -f performance\locustfile.py HealthUser --headless --host http://127.0.0.1:8000 --users 3 --spawn-rate 3 --run-time 30s --only-summary
+```
+
+For an authenticated standalone run, set `LOCUST_ACCESS_TOKEN`, `LOCUST_PROJECT_CLIENT`, and a positive
+`LOCUST_PROJECT_ID` in the process environment, then replace `HealthUser` with `ProjectUser`.
+Use an authorized test identity and an owned record; never put the token in source code or command history.
+Authenticated requests require HTTPS except on loopback. Only target systems you are authorized to test.
+
+The standalone test fails if no requests are recorded, the aggregate approximate p95 is 500 ms or higher,
+or the error rate is 1% or higher. These are illustrative smoke-test thresholds, not production SLOs.
+The GitHub job exercises only `/health` locally; representative capacity testing requires a production-like
+QA environment and realistic data and workload.
+
 ## Layout
 | Path | Purpose |
 |---|---|
