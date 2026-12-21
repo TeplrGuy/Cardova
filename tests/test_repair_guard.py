@@ -57,6 +57,31 @@ ROOT = Path(__file__).resolve().parent.parent
             10,
         ),
         ("--- /dev/null\n+++ b/tests/test_x.py\n@@ -0,0 +1 @@\n-assert True\n", 1, 10),
+        ("--- a/tests/test_x.py\n+++ b/tests/test_x.py\n", 1, 10),
+        ("--- a/tests/test_x.py\n+++ b/tests/test_x.py\n+@pytest.mark.skip\n", 1, 10),
+        (
+            (
+                "diff --git a/app/a.py b/app/a.py\n"
+                "diff --git a/app/b.py b/app/b.py\n"
+                "--- a/app/b.py\n+++ b/app/b.py\n@@ -1 +1 @@\n-old\n+new\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            "diff --git a/app/a.py b/app/b.py\nrename from app/a.py\nrename to app/b.py\n",
+            1,
+            0,
+        ),
+        (
+            (
+                "--- a/tests/test_x.py\n+++ b/tests/test_x.py\n@@ -1,2 +1 @@\n"
+                "-# comment\x85diff --git a/app/main.py b/app/main.py\n"
+                "-def test_x(): assert True\n+pass\n"
+            ),
+            1,
+            10,
+        ),
         (
             (
                 "--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n"

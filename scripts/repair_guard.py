@@ -22,6 +22,23 @@ import _policy as P
 def files_and_lines(diff):
     files, added, removed, errors = [], [], [], []
     old, new, in_hunk = None, None, False
+    section = {"started": False, "changed": False, "metadata": set(), "old_header": False}
+
+    def finish_section():
+        if not section["started"]:
+            return
+        meta = section["metadata"]
+        for first, second in (("rename from", "rename to"), ("copy from", "copy to"), ("old mode", "new mode")):
+            if (first in meta) != (second in meta):
+                errors.append(f"incomplete {first} metadata")
+        metadata_change = (
+            "new file mode" in meta or "deleted file mode" in meta
+            or {"rename from", "rename to"} <= meta
+            or {"copy from", "copy to"} <= meta
+            or {"old mode", "new mode"} <= meta
+        )
+        if not section["changed"] and not metadata_change:
+            errors.append("patch section contains no inspectable change")
 
     def path(value, prefix=""):
         if value == "/dev/null":
@@ -40,10 +57,12 @@ def files_and_lines(diff):
             files.append(value)
         return value
 
-    for line in diff.splitlines():
+    for line in diff.split("\n"):
         if line.startswith(("diff --cc ", "diff --combined ", "@@@")):
             errors.append("combined diffs cannot be inspected")
         elif line.startswith("diff --git "):
+            finish_section()
+            section = {"started": True, "changed": False, "metadata": set(), "old_header": False}
             in_hunk = False
             match = re.fullmatch(r"diff --git a/([A-Za-z0-9._/-]+) b/([A-Za-z0-9._/-]+)", line)
             if not match:
@@ -52,22 +71,34 @@ def files_and_lines(diff):
             else:
                 old, new = path(match.group(1)), path(match.group(2))
         elif not in_hunk and line.startswith("--- "):
+            if section["old_header"]:
+                finish_section()
+                section = {"started": True, "changed": False, "metadata": set(), "old_header": False}
+            section["started"] = True
+            section["old_header"] = True
             old = path(line[4:], "a/")
         elif not in_hunk and line.startswith("+++ "):
+            if not section["old_header"]:
+                errors.append("destination header has no source header")
             new = path(line[4:], "b/")
             if new is None and old and old.startswith("tests/"):
                 errors.append(f"deletes test file {old}")
         elif not in_hunk and line.startswith(("rename from ", "copy from ")):
+            section["metadata"].add(line.split(" ", 2)[0] + " from")
             old = path(line.split(" ", 2)[2])
             if line.startswith("rename from ") and old and old.startswith("tests/"):
                 errors.append(f"renames test file {old}")
         elif not in_hunk and line.startswith(("rename to ", "copy to ")):
+            section["metadata"].add(line.split(" ", 2)[0] + " to")
             new = path(line.split(" ", 2)[2])
         elif not in_hunk and line.startswith("deleted file mode "):
+            section["metadata"].add("deleted file mode")
             if old is None:
                 errors.append("deleted file has no inspectable source")
             elif old.startswith("tests/"):
                 errors.append(f"deletes test file {old}")
+        elif not in_hunk and line.startswith(("new file mode ", "old mode ", "new mode ")):
+            section["metadata"].add(line.rsplit(" ", 1)[0])
         elif not in_hunk and (line.startswith("Binary files ") or line == "GIT binary patch"):
             errors.append("binary changes cannot be inspected")
         elif line.startswith("@@ "):
@@ -76,10 +107,15 @@ def files_and_lines(diff):
             errors.append("ambiguous patch header or hunk line cannot be inspected")
         elif in_hunk and line.startswith("+"):
             if new is None: errors.append("added line has no inspectable destination")
+            section["changed"] = True
             added.append((new, line[1:]))
         elif in_hunk and line.startswith("-"):
             if old is None: errors.append("removed line has no inspectable source")
+            section["changed"] = True
             removed.append((old, line[1:]))
+        elif not in_hunk and line and not line.startswith(("index ", "similarity index ", "dissimilarity index ")):
+            errors.append("unexpected content outside a patch hunk")
+    finish_section()
     return files, added, removed, errors
 
 def evaluate(diff, category, attempt, pol):
