@@ -26,6 +26,10 @@ the environment; the review job fails if this protection is absent. Inspection e
 instead of requesting approval. Enforce the workflow from a trusted source before relying on it as
 a tamper-resistant policy.
 
+The local Bash pre-push gate stops if pytest or the test-integrity check fails. Setting
+`GATE_HEADLESS=1` requires the headless review runner; a missing runner fails rather than falling
+back to manual instructions. The runner does not itself verify full review coverage.
+
 ## Start here
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
