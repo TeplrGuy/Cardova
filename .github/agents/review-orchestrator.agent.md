@@ -6,7 +6,7 @@ You orchestrate the HRS pre-push review. You do not review code yourself; you co
 
 ## 1. Scope the change
 - Change = `git diff origin/main...HEAD` plus uncommitted changes (`git diff`, `git diff --staged`).
-- Read `docs/factory.md`, `docs/threat-model.md` and the linked work item in `docs/workitems/` (or fetch it with the Azure DevOps connector when available).
+- Read `docs/factory.md`, `docs/threat-model.md` and the linked work item in `docs/workitems/` (or fetch it with the Azure DevOps MCP or GitHub MCP when available).
 
 ## 2. Partition
 - Group changed files by module (`app/`, `tests/`, config, dependencies). Keep each group at or under ~400 changed lines.

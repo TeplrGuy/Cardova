@@ -1,5 +1,8 @@
 """Shared helpers: load docs/factory-policy.toml and print verdicts consistently."""
-import os, pathlib, sys, tomllib
+import os
+import pathlib
+import sys
+import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 POLICY_PATH = ROOT / "docs" / "factory-policy.toml"

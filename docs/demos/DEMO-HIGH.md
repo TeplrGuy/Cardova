@@ -1,4 +1,9 @@
-# Demo: High autonomy (10:00 min)
+---
+title: Demo high autonomy
+description: Run of show for the high-autonomy review factory demo.
+---
+
+## Demo: High autonomy (10:00 min)
 
 > Agents also create issues from trusted signals, repair review findings and merge on policy. People own the policy and the owned paths.
 
@@ -7,7 +12,9 @@
 ## What this demo proves
 - Signals (code scanning, Dependabot, incidents) become well-formed issues without a person writing them
 - Merge on policy is strict: only success counts, the final commit must be reviewed, owned paths need their owner
-- One command or one trigger dims autonomy back down, and the reason is recorded
+- A command or a person applying the `dim-back-up` issue label proposes lowering autonomy
+
+Code scanning alerts do not automatically trigger the dim-back-up workflow.
 
 **Surfaces:** GitHub sandbox (Actions, Issues, PRs, rulesets) · Terminal · Azure SRE Agent (talk track)
 
@@ -36,7 +43,7 @@
 1. **Signals become issues** — “The backlog fills itself from trusted signals, in the same shape your people use.”
 2. **Review findings repaired in bounds** — “More autonomy, same walls. Auth and data access stay with your security champion.”
 3. **Merge on policy** — “Skipped is not a pass. A review of an older commit is not a review. That is what makes auto-merge safe.”
-4. **Dim back up in one command** — “Autonomy is a dimmer, not a switch. Any trigger takes it down a step; evidence brings it back.”
+4. **Dim back up in one command** — “Autonomy is a dimmer, not a switch. A person can request a lower level; evidence brings it back.”
 5. **Operations close the loop** — “Production signals feed the same factory: issue, triage, agent, review, gates, policy.”
 
 ## Azure DevOps or GitHub

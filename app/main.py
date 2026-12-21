@@ -1,6 +1,9 @@
+from urllib.parse import urlsplit
+
 from flask import Flask, jsonify, redirect, request
 
 from app import db
+from app.auth import current_user
 
 app = Flask(__name__)
 
@@ -12,20 +15,32 @@ def health():
 
 @app.get("/projects")
 def projects():
-    client = request.args.get("client", "")
-    return jsonify(db.find_projects_by_client(client))
+    user = current_user()
+    client = request.args.get("client", "").strip()
+    if not client:
+        return jsonify(error="client is required"), 400
+    return jsonify(db.find_projects_by_client(client, user))
 
 
 @app.get("/projects/<int:project_id>")
 def project(project_id):
-    row = db.get_project(project_id)
+    row = db.get_project(project_id, current_user())
     if row is None:
         return jsonify(error="not found"), 404
-    # Planted: no check that the signed-in user owns or may view this project (IDOR)
     return jsonify(id=row[0], name=row[1], client=row[2])
 
 
 @app.get("/go")
 def go():
-    # Planted: open redirect
-    return redirect(request.args.get("next", "/"))
+    target = request.args.get("next", "/")
+    if (
+        not target.startswith("/")
+        or target.startswith("//")
+        or "\\" in target
+        or any(ord(char) < 32 or ord(char) == 127 for char in target)
+    ):
+        return jsonify(error="invalid redirect"), 400
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return jsonify(error="invalid redirect"), 400
+    return redirect(target)

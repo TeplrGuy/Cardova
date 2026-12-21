@@ -7,8 +7,12 @@ Reads a PR snapshot (JSON) from --fixture, or from pr_snapshot.py on stdin (--st
 Only 'success' counts for a required check: skipped, neutral or pending is not a pass.
 Exit code: 0 = AUTO, 10 = HUMAN.
 """
-import argparse, json, sys
+import argparse
+import json
+import sys
+
 import _policy as P
+
 
 def evaluate(pr, pol):
     s, m = pol["scope"], pol["merge"]
@@ -34,7 +38,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--fixture"); ap.add_argument("--stdin", action="store_true"); ap.add_argument("--level", choices=P.LEVELS)
     a = ap.parse_args(); pol = P.load(a.level)
-    pr = json.load(sys.stdin) if a.stdin else json.load(open(a.fixture, encoding="utf-8"))
+    if a.stdin:
+        pr = json.load(sys.stdin)
+    elif a.fixture:
+        with open(a.fixture, encoding="utf-8") as source:
+            pr = json.load(source)
+    else:
+        ap.error("use --fixture or --stdin")
     reasons = evaluate(pr, pol)
     print(f"{P.dim('merge policy')} {pr.get('title','pull request')}  [level={pol['level']}]")
     notes = []

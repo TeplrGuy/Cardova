@@ -6,7 +6,10 @@ Edits 'level' in docs/factory-policy.toml (commit it as a reviewed PR), appends 
 to docs/factory.md, and prints the platform switches to flip for that level.
 It does not change platform settings itself.
 """
-import argparse, datetime, re
+import argparse
+import datetime
+import re
+
 import _policy as P
 
 SWITCHES = {
@@ -28,7 +31,7 @@ def main():
     a = ap.parse_args()
     text = P.POLICY_PATH.read_text(encoding="utf-8")
     old = P.load()["level"]
-    P.POLICY_PATH.write_text(re.sub(r'^level\s*=\s*"\w+"', f'level = "{a.to}"', text, count=1, flags=re.M), encoding="utf-8")
+    P.POLICY_PATH.write_text(re.sub(r'^level\s*=\s*"\w+"', f'level = "{a.to}"', text, count=1, flags=re.MULTILINE), encoding="utf-8")
     log = P.ROOT / "docs" / "factory.md"
     stamp = datetime.date.today().isoformat()
     with open(log, "a", encoding="utf-8") as f: f.write(f"\n- {stamp}: dimmer {old} → {a.to}. Reason: {a.reason}\n")

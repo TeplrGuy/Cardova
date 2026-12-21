@@ -1,6 +1,10 @@
 """Escape rate per lens from a CSV of findings: id,lens,severity,found_locally(yes/no)."""
-import csv, sys, collections
-rows = list(csv.DictReader(open(sys.argv[1])))
+import collections
+import csv
+import sys
+
+with open(sys.argv[1], encoding="utf-8", newline="") as source:
+    rows = list(csv.DictReader(source))
 by = collections.defaultdict(lambda: [0, 0])
 for r in rows:
     k = (r["lens"], r["severity"]); by[k][0] += 1

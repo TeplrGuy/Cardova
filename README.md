@@ -1,10 +1,30 @@
-# HRS review factory demo
+---
+title: HRS review factory demo
+description: Code review factory demonstration and setup.
+---
 
-A small Flask service with nine planted issues, plus the review factory around it at three autonomy
+## HRS review factory demo
+
+A small Flask service with nine issues planted on scenario branches, plus a review factory at three autonomy
 levels: **low** (gates and context, developer drives), **medium** (agents triage, implement, review and
 repair; a person merges) and **high** (agents also create issues and repair findings; merge on policy).
 
-> Demo code only. Every credential-like value is a fake placeholder. Do not deploy.
+> The scenario branches contain intentionally planted security defects. Keep them isolated and use
+> synthetic data. The deployment candidate requires Microsoft Entra ID and separate deployment review.
+
+The candidate's project endpoints require a Microsoft Entra v2 access token with the
+`access_as_user` delegated scope. Set `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` to the tenant and API
+application IDs. Project `owner_id` values must contain the owner's Entra object ID. Configure
+`HRS_DB_PATH` for the database. The production entry point creates the schema but does not seed data.
+Run `python -m app` to start the Waitress server, which listens on `PORT` (default `8000`) and
+`APP_HOST` (default `127.0.0.1`). Azure hosting must set `APP_HOST=0.0.0.0` to accept routed traffic.
+
+The local test-integrity check fails when tests or assertions are removed or new skips are added.
+In GitHub Actions, those changes require a human approval on the `test-integrity-review` environment
+for that workflow run. Repository administrators must configure at least one required reviewer for
+the environment; the review job fails if this protection is absent. Inspection errors fail the scan
+instead of requesting approval. Enforce the workflow from a trusted source before relying on it as
+a tamper-resistant policy.
 
 ## Start here
 ```bash

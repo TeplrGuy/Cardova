@@ -14,7 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: level
-        run: echo "level=$(python3 -c "import tomllib;print(tomllib.load(open('docs/factory-policy.toml','rb'))['level'])")" >> "$GITHUB_OUTPUT"
+        run: |
+          level=$(python3 -c 'import tomllib; print(tomllib.load(open("docs/factory-policy.toml", "rb"))["level"])')
+          echo "level=$level" >> "$GITHUB_OUTPUT"
       - name: Normalise the issue form into a work item
         if: steps.level.outputs.level != 'low'
         env: { BODY: "${{ github.event.issue.body }}", TITLE: "${{ github.event.issue.title }}" }
