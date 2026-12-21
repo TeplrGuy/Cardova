@@ -1,4 +1,4 @@
-flask==3.0.3
-pytest==8.3.3
+flask==3.1.3
+pytest==9.0.3
 # Planted: an old release kept on purpose so dependency scans have something to flag
 requests==2.19.1
