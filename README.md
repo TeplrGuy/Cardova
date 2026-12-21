@@ -1,3 +1,49 @@
-# Cardova (HRS review factory demo)
+# HRS review factory demo
 
-Initializing…
+A small Flask service with nine planted issues, plus the review factory around it at three autonomy
+levels: **low** (gates and context, developer drives), **medium** (agents triage, implement, review and
+repair; a person merges) and **high** (agents also create issues and repair findings; merge on policy).
+
+> Demo code only. Every credential-like value is a fake placeholder. Do not deploy.
+
+## Start here
+```bash
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
+bash scripts/setup-demo.sh                          # Windows: scripts/setup-demo.ps1
+python scripts/demo.py low                          # or medium / high; --only N runs one act
+```
+Publish to Azure DevOps (contoso-uni/Cardova) and GitHub (TeplrGuy/Cardova): `python scripts/publish.py` — see `docs/PUBLISH.md`.
+Run of show for each level: `docs/demos/` (README, DEMO-LOW, DEMO-MEDIUM, DEMO-HIGH).
+
+## Layout
+| Path | Purpose |
+|---|---|
+| `app/`, `tests/` | The service on `feature/4211-client-filter` (planted issues; answer key in `docs/PLANTED.md`) |
+| `docs/factory-policy.toml` | **The dimmer** and every rule: scope, owned paths, triage, repairs, merge |
+| `.github/copilot-instructions.md`, `instructions/`, `agents/`, `skills/` | Review standard, review-orchestrator agent, five lens skills and review-verify |
+| `.vscode/settings.json` | Low-autonomy sandbox: terminal auto-approve allow/deny list, `/security-review` secret detection |
+| `scripts/triage_check.py` · `repair_guard.py` · `merge_policy.py` | Deterministic policy checks used locally, in Azure Pipelines and in GitHub Actions |
+| `scripts/dim.py` | Move the dimmer and record why; prints the platform switches to flip |
+| `scripts/review-gate.*`, `review-local.sh` | Pre-push gate; headless Copilot CLI review with a tool sandbox |
+| `scripts/test_integrity.py`, `escape_rate.py`, `pr_snapshot.py` | Test integrity gate, escape rate by lens, live GitHub PR snapshot for the merge policy |
+| `scripts/demo.py`, `setup-demo.*`, `reset-demo.*`, `github-bootstrap.sh` | Guided demo runner, repo setup and reset, GitHub sandbox bootstrap |
+| `.github/workflows/*.yml` | `gates`, `issue-triage`, `merge-policy`, `dim-back-up`, `copilot-setup-steps` |
+| `.github/workflows/*.md` | GitHub Agentic Workflows: `triage-assist`, `review-harness`, `repair`, `address-review`, `issue-from-signals` (compile with `gh aw compile`) |
+| `.github/CODEOWNERS`, `.github/ISSUE_TEMPLATE/bug-fix.yml` | Owned paths; the issue form agents can work from |
+| `platforms/github/` | Rulesets for medium and high, and what to enable per level |
+| `platforms/azure-devops/` | `gates.yml`, `pr-review-harness.yml`, `merge-policy.yml` and branch policies per level |
+| `docs/workitems/` | 4211 (feature), 4214 and 4301 (agent-ready bugs), 4216 (vague), 4217 (p1, security-sensitive) |
+| `demo-kit/` | Baseline, fixed code, proof tests, policy fixtures and illustrative fallback recordings |
+| `evals/` | Escaped findings that seed review evals |
+
+## Branches after setup
+| Branch | What it is |
+|---|---|
+| `main` | Baseline service (health endpoint) |
+| `feature/4211-client-filter` | The developer's change with the planted issues (demos start here) |
+| `fix/4211-review-findings` | Fixes plus proof tests, verified locally |
+| `agent/4301-open-redirect` | An agent's bounded repair with an `Agent-Repair:` trailer |
+
+Check preview features, CLI flags, ruleset fields and workflow syntax against current GitHub and
+Azure DevOps docs before using any of this outside a sandbox.

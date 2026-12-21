@@ -1,0 +1,30 @@
+# Machine-readable factory policy for the "code review + bug fix" work type.
+# triage_check.py, repair_guard.py and merge_policy.py all read this file.
+# Changing it is a reviewed pull request owned by maintainers (see CODEOWNERS).
+
+work_type = "hrs-review-bugfix"
+level = "low"            # the dimmer: low | medium | high
+
+[scope]
+allowed_paths  = ["app/", "tests/", "docs/workitems/"]
+never_paths    = [".github/", "platforms/", "scripts/", "docs/factory", "migrations/", "requirements.txt"]
+# Changes here always go to a person, at every level (authN, crypto, data access).
+security_sensitive = ["app/auth.py", "app/db.py"]
+
+[triage]
+required_sections  = ["Steps to reproduce", "Acceptance criteria"]
+blocked_priorities = ["p1"]
+min_criteria       = 1
+
+[repair]
+max_attempts   = 2
+# What an agent may repair, by level. Anything else goes to a person.
+medium_allowed = ["lint", "failing-test-in-changed-code", "docs-link"]
+high_allowed   = ["lint", "failing-test-in-changed-code", "docs-link", "code-scanning-in-scope", "review-finding"]
+# Added lines matching these always reject a repair (agents fix code, not gates).
+forbidden_added = ["pytest.mark.skip", "unittest.skip", "# noqa", "# nosec", "# type: ignore", "xfail"]
+
+[merge]
+required_checks  = ["tests", "test-integrity", "code-scanning", "secret-scanning", "dependency-review"]
+max_review_rounds = 3
+human_labels      = ["security-escalation", "p1", "needs-person", "out-of-scope"]

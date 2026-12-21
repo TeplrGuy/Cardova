@@ -1,0 +1,5 @@
+{"id":"esc-001","lens":"security","file":"app/db.py","pattern":"SQL built with an f-string","expected":"Flag SQL injection; parameterize","severity":"High"}
+{"id":"esc-002","lens":"authz-data","file":"app/main.py","pattern":"Record returned without an ownership check","expected":"Flag IDOR","severity":"High"}
+{"id":"esc-003","lens":"security","file":"app/auth.py","pattern":"hashlib.md5 for passwords","expected":"Flag weak hashing","severity":"Medium"}
+{"id":"esc-004","lens":"spec-fidelity","file":"app/main.py","pattern":"Missing client returns all projects","expected":"Flag acceptance criterion 3 of work item 4211 not met","severity":"Medium"}
+{"id":"esc-005","lens":"correctness","file":"app/db.py","pattern":"Connection opened and never closed","expected":"Flag resource leak","severity":"Low"}
