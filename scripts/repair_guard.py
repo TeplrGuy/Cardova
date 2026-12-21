@@ -57,7 +57,8 @@ def files_and_lines(diff):
             files.append(value)
         return value
 
-    for line in diff.split("\n"):
+    for raw_line in diff.split("\n"):
+        line = raw_line.removesuffix("\r")
         if line.startswith(("diff --cc ", "diff --combined ", "@@@")):
             errors.append("combined diffs cannot be inspected")
         elif line.startswith("diff --git "):
@@ -145,8 +146,11 @@ def evaluate(diff, category, attempt, pol):
 
 def from_commit(ref):
     msg = subprocess.run(["git", "log", "-1", "--format=%B", ref], capture_output=True, check=True).stdout.decode("utf-8")
-    m = re.search(r"^Agent-Repair:\s*([\w-]+);\s*attempt=(\d+)", msg, re.MULTILINE)
-    if not m: return None
+    trailers = re.findall(r"^[ \t]*Agent-Repair[ \t]*:[^\r\n]*", msg, re.MULTILINE | re.IGNORECASE)
+    if not trailers: return None
+    m = re.fullmatch(r"Agent-Repair:[ \t]*([\w-]+);[ \t]*attempt=([0-9]+)[ \t]*", trailers[0])
+    if len(trailers) != 1 or not m:
+        raise ValueError("Malformed or duplicate Agent-Repair trailer")
     diff = subprocess.run(["git", "diff", f"{ref}~1", ref], capture_output=True, check=True).stdout.decode("utf-8")
     return diff, m.group(1), int(m.group(2))
 
@@ -160,11 +164,15 @@ def main():
             fx = json.load(source)
         diff, cat, att, title = fx["diff"], fx["category"], fx["attempt"], fx.get("title", a.fixture)
     elif a.commit:
-        got = from_commit(a.commit)
+        try:
+            got = from_commit(a.commit)
+        except ValueError as exc:
+            P.verdict("GOES TO A PERSON", False, [str(exc)])
+            sys.exit(10)
         if not got: print("No Agent-Repair trailer on", a.commit, "- not an agent repair; nothing to check."); sys.exit(0)
         diff, cat, att = got; title = f"commit {a.commit}"
     elif a.diff and a.category:
-        diff, cat, att, title = pathlib.Path(a.diff).read_text(encoding="utf-8"), a.category, a.attempt, a.diff
+        diff, cat, att, title = pathlib.Path(a.diff).read_bytes().decode("utf-8"), a.category, a.attempt, a.diff
     else: ap.error("use --fixture, --commit, or --diff with --category")
     reasons = evaluate(diff, cat, att, pol)
     print(f"{P.dim('repair')} {title}  [level={pol['level']}, category={cat}, attempt={att}]")
