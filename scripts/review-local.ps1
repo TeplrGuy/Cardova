@@ -6,6 +6,8 @@ $prompt = "Use the review-orchestrator agent on the changes in $base...HEAD. Fol
 copilot -p $prompt `
     --agent review-orchestrator `
     --allow-tool 'shell(git diff:*)' --allow-tool 'shell(git log:*)' --allow-tool 'shell(git show:*)' `
+    --allow-tool 'shell(git --no-pager diff:*)' --allow-tool 'shell(git --no-pager log:*)' `
+    --allow-tool 'shell(git --no-pager show:*)' --allow-tool 'shell(git --no-pager status:*)' `
     --allow-tool 'shell(git status:*)' --allow-tool 'shell(git rev-parse:*)' `
     --allow-tool 'shell(pytest:*)' --allow-tool 'shell(python3 scripts/:*)' --allow-tool 'shell(py -3 scripts/:*)' `
     --allow-tool 'write(review/**)' --allow-tool 'read(app/**)' --allow-tool 'read(tests/**)' `
