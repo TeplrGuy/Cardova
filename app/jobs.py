@@ -1,5 +1,5 @@
 def should_retry(attempt, max_attempts=3):
-    return attempt <= max_attempts
+    return attempt < max_attempts
 
 
 def run_job(operation):
