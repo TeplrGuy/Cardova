@@ -32,15 +32,25 @@ session stopped on additional approval prompts and did not complete an evidence 
 git fetch origin && git switch scenario/5101-csv-export
 # Local review with custom agents and skills
 scripts/review-local.sh
-# Ship to both platforms
-scripts/ship.sh scenario/5101-csv-export "5101: Export projects as CSV" 7 49
+# Ship to GitHub first; Azure DevOps is not yet configured
+SHIP_TARGET=github scripts/ship.sh scenario/5101-csv-export "5101: Export projects as CSV" 7
 # Compare after reviews land
-python3 scripts/compare.py S1 --local review/findings.jsonl --github <pr#> --ado <pr-id> --markdown
+python3 scripts/compare.py S1 --local review/findings.jsonl --github <pr#> --markdown
 # Reproduce the findings without changing the branch
 scripts/prove.sh S1 scenario/5101-csv-export
 ```
 
 Comparison reports `N/A` for a review surface when its input is omitted.
+
+For PowerShell, select GitHub without pushing to Azure DevOps:
+
+```powershell
+$env:SHIP_TARGET = "github"
+.\scripts\ship.ps1 scenario/5101-csv-export "5101: Export projects as CSV" 7
+```
+
+Set `SHIP_TARGET` to `ado` for Azure DevOps only or `both` for both platforms. The default is
+`both`; GitHub is processed first. Run the required local checks and review before shipping.
 
 ## Reset
 
