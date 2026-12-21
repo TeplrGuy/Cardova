@@ -1,0 +1,51 @@
+# Medium and high: deterministic triage of new bug issues, then assignment to Copilot cloud agent.
+# The agentic triage-assist workflow drafts missing criteria; this job decides eligibility.
+name: issue-triage
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  triage:
+    if: contains(github.event.issue.labels.*.name, 'bug')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: level
+        run: echo "level=$(python3 -c "import tomllib;print(tomllib.load(open('docs/factory-policy.toml','rb'))['level'])")" >> "$GITHUB_OUTPUT"
+      - name: Normalise the issue form into a work item
+        if: steps.level.outputs.level != 'low'
+        env: { BODY: "${{ github.event.issue.body }}", TITLE: "${{ github.event.issue.title }}" }
+        run: |
+          python3 - <<'PY'
+          import os, re
+          body = os.environ["BODY"]
+          get = lambda h: (re.search(rf"### {h}\s*\n+(.+?)(?=\n### |\Z)", body, re.S) or [None, ""])[1].strip()
+          md = f"# {os.environ['TITLE']}\n\nPriority: {get('Priority')}\nLikely files: {get('Likely files')}\nSource: person\n\n"
+          md += f"## Steps to reproduce\n{get('Steps to reproduce')}\n\n## Acceptance criteria\n{get('Acceptance criteria')}\n"
+          open("workitem.md", "w").write(md)
+          PY
+      - name: Decide
+        if: steps.level.outputs.level != 'low'
+        id: decide
+        run: |
+          set +e; python3 scripts/triage_check.py workitem.md > triage.txt; code=$?; set -e
+          cat triage.txt; echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Label and comment
+        if: steps.level.outputs.level != 'low'
+        env: { GH_TOKEN: "${{ github.token }}", N: "${{ github.event.issue.number }}" }
+        run: |
+          if [ "${{ steps.decide.outputs.code }}" = "0" ]; then label=ready-for-agent; else label=needs-person; fi
+          gh issue edit "$N" -R "$GITHUB_REPOSITORY" --add-label "$label" --remove-label triage
+          { echo '```'; cat triage.txt; echo '```'; } | gh issue comment "$N" -R "$GITHUB_REPOSITORY" -F -
+          echo "label=$label" >> "$GITHUB_ENV"
+      - name: Assign Copilot cloud agent
+        # Labels added with GITHUB_TOKEN don't trigger other workflows, so assignment happens here.
+        # Needs a user token with issues:write; payload per "Assign an issue to Copilot" in the GitHub docs.
+        if: steps.level.outputs.level != 'low' && env.label == 'ready-for-agent'
+        env: { GH_TOKEN: "${{ secrets.COPILOT_ASSIGN_TOKEN }}", N: "${{ github.event.issue.number }}" }
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$N/assignees" \
+            -f 'assignees[]=copilot-swe-agent[bot]'

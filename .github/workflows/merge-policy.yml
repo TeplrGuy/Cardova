@@ -1,0 +1,50 @@
+# Reports the merge route as a required status check at every level (evidence).
+# At high autonomy, an AUTO route enables auto-merge; it still waits for every required check
+# and for CODEOWNERS approval on owned paths (see platforms/github/ruleset-high.json).
+name: merge-policy
+on:
+  pull_request_review:
+    types: [submitted]
+  pull_request:
+    types: [opened, synchronize, labeled, unlabeled, ready_for_review]
+  workflow_run:
+    workflows: [gates]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+  checks: read
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: pr
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          n="${{ github.event.pull_request.number }}"
+          if [ -z "$n" ]; then n=$(gh pr list -R "$GITHUB_REPOSITORY" --search "${{ github.event.workflow_run.head_sha }}" --json number -q '.[0].number'); fi
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - name: Evaluate
+        if: steps.pr.outputs.n != ''
+        id: eval
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python3 scripts/pr_snapshot.py "${{ steps.pr.outputs.n }}" > pr.json
+          set +e; python3 scripts/merge_policy.py --stdin < pr.json | tee route.txt; code=$?; set -e
+          if [ $code -eq 0 ]; then echo "route=auto" >> "$GITHUB_OUTPUT"; else echo "route=human" >> "$GITHUB_OUTPUT"; fi
+      - name: Record and act
+        if: steps.pr.outputs.n != ''
+        env: { GH_TOKEN: "${{ github.token }}", N: "${{ steps.pr.outputs.n }}", ROUTE: "${{ steps.eval.outputs.route }}" }
+        run: |
+          sha=$(gh pr view "$N" -R "$GITHUB_REPOSITORY" --json headRefOid -q .headRefOid)
+          # HUMAN route passes only once a person (not a bot) approved this exact commit.
+          approved=$(gh pr view "$N" -R "$GITHUB_REPOSITORY" --json reviews \
+            -q "[.reviews[] | select(.state==\"APPROVED\" and .commit.oid==\"$sha\" and (.author.login|test(\"\\\\[bot\\\\]$|^Copilot$\")|not))] | length")
+          if [ "$ROUTE" = auto ] || [ "${approved:-0}" -gt 0 ]; then state=success; else state=pending; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$sha" -f state=$state -f context=merge-policy \
+            -f description="route: $ROUTE$([ $state = pending ] && echo ' - needs a maintainer approval')"
+          gh pr edit "$N" -R "$GITHUB_REPOSITORY" --add-label "route:$ROUTE" --remove-label "route:$([ "$ROUTE" = auto ] && echo human || echo auto)" || true
+          if [ "$ROUTE" = auto ]; then gh pr merge "$N" -R "$GITHUB_REPOSITORY" --auto --squash; \
+          else gh pr merge "$N" -R "$GITHUB_REPOSITORY" --disable-auto || true; fi

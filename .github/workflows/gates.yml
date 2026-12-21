@@ -1,0 +1,58 @@
+# Required gates for every PR, at every level. Job names = required check names
+# in docs/factory-policy.toml [merge].required_checks and the rulesets.
+name: gates
+on:
+  pull_request:
+  merge_group:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt && python -m pytest -q
+
+  test-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: No deleted tests, removed assertions or new skips
+        run: python scripts/test_integrity.py --base origin/${{ github.base_ref }}
+      - name: Agent repairs stay inside the factory policy
+        run: |
+          for sha in $(git rev-list origin/${{ github.base_ref }}..HEAD); do
+            python scripts/repair_guard.py --commit "$sha"
+          done
+
+  code-scanning:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with: { languages: python, queries: security-extended }
+      - uses: github/codeql-action/analyze@v3
+
+  dependency-review:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with: { fail-on-severity: moderate, comment-summary-in-pr: on-failure }
+
+  secret-scanning:
+    # Push protection blocks new secrets at push time; this job makes "no open secret alerts" a visible check.
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - env: { GH_TOKEN: "${{ secrets.SECURITY_READ_TOKEN }}" }
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/secret-scanning/alerts?state=open&per_page=100" --jq length)
+          echo "Open secret scanning alerts: $n"; test "$n" -eq 0
