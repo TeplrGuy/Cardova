@@ -1,0 +1,41 @@
+diff --git a/app/password_reset.py b/app/password_reset.py
+index e808018..18303b6 100644
+--- a/app/password_reset.py
++++ b/app/password_reset.py
+@@ -1,4 +1,4 @@
+-import random
++import secrets
+ import time
+ 
+ 
+@@ -6,10 +6,17 @@ reset_tokens = {}
+ 
+ 
+ def create_reset_token(user_id):
+-    token = f"{random.random():.17f}"
+-    reset_tokens[token] = {"user_id": user_id}
++    token = secrets.token_urlsafe(32)
++    reset_tokens[token] = {
++        "user_id": user_id,
++        "expires_at": time.time() + 900,
++    }
+     return token
+ 
+ 
+ def consume_reset_token(token):
+-    return reset_tokens.pop(token, None)
++    record = reset_tokens.get(token)
++    if record is None or record["expires_at"] < time.time():
++        reset_tokens.pop(token, None)
++        return None
++    return reset_tokens.pop(token)
+diff --git a/config/smtp.ini b/config/smtp.ini
+index 3347575..3e233bf 100644
+--- a/config/smtp.ini
++++ b/config/smtp.ini
+@@ -1,4 +1,4 @@
+ [smtp]
+ host = smtp.example.invalid
+ username = demo
+-password = Smtp-Demo-Passw0rd-NOT-REAL
++password = ${SMTP_PASSWORD}

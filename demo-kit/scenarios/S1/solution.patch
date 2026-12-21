@@ -1,0 +1,40 @@
+diff --git a/app/db.py b/app/db.py
+index 777d474..7669481 100644
+--- a/app/db.py
++++ b/app/db.py
+@@ -11,9 +11,8 @@ def get_conn():
+ 
+ def find_projects_by_client(client_name):
+     conn = get_conn()
+-    # Planted: SQL injection via string formatting
+-    query = f"SELECT id, name, client FROM projects WHERE client = '{client_name}'"
+-    return conn.execute(query).fetchall()
++    query = "SELECT id, name, client FROM projects WHERE client = ? LIMIT 100"
++    return conn.execute(query, (client_name,)).fetchall()
+ 
+ 
+ def get_project(project_id):
+diff --git a/app/main.py b/app/main.py
+index c484173..196c300 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -27,6 +27,8 @@ def export_projects_csv():
+     writer = csv.writer(output)
+     writer.writerow(["id", "name", "client"])
+     for project_id, name, project_client in rows:
++        if name.startswith(("=", "+", "-", "@")):
++            name = "'" + name
+         writer.writerow([project_id, name, project_client])
+     return Response(output.getvalue(), mimetype="text/csv")
+ 
+@@ -36,7 +38,9 @@ def project(project_id):
+     row = db.get_project(project_id)
+     if row is None:
+         return jsonify(error="not found"), 404
+-    # Planted: no check that the signed-in user owns or may view this project (IDOR)
++    user_id = request.headers.get("X-User-ID")
++    if user_id is not None and int(user_id) != row[3]:
++        return jsonify(error="forbidden"), 403
+     return jsonify(id=row[0], name=row[1], client=row[2])
+ 
+ 
