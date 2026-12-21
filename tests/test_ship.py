@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
         ("invalid", False, False, [], 2),
     ],
 )
+@pytest.mark.parametrize("ado_crlf", [False, True])
 def test_ship_selects_platforms_without_real_network_calls(
-    tmp_path, target, fail_ado, existing, expected_remotes, expected_exit
+    tmp_path, target, fail_ado, existing, expected_remotes, expected_exit, ado_crlf
 ):
     bash = shutil.which("bash")
     if os.name == "nt":
@@ -40,8 +41,13 @@ git() {
 gh() {
   printf 'gh %s\\n' "$*" >> "$CALLS"
   case "$1 $2" in
-    'pr list') if [ "$EXISTING" = 1 ]; then printf 'https://github.com/example/repo/pull/42\\n'; fi ;;
-    'pr create') printf 'https://github.com/example/repo/pull/42\\n' ;;
+    'pr list') if [ "$EXISTING" != 1 ]; then return; fi ;&
+    'pr create')
+      if [ "$ADO_CRLF" = 1 ]; then
+        printf 'https://github.com/example/repo/pull/42\\r\\n'
+      else
+        printf 'https://github.com/example/repo/pull/42\\n'
+      fi ;;
     'pr edit') ;;
     *) return 1 ;;
   esac
@@ -49,18 +55,18 @@ gh() {
 az() {
   printf 'az %s\\n' "$*" >> "$CALLS"
   case "$3" in
-    list) if [ "$EXISTING" = 1 ]; then printf '42\\n'; fi ;;
-    create) printf '42\\n' ;;
+    list) if [ "$EXISTING" != 1 ]; then return; fi ;&
+    create) if [ "$ADO_CRLF" = 1 ]; then printf '42\\r\\n'; else printf '42\\n'; fi ;;
     *) return 1 ;;
   esac
 }
 """,
-        encoding="utf-8",
+        encoding="utf-8", newline="\n",
     )
     env = os.environ.copy()
     env.update(
         BASH_ENV=str(mocks), CALLS=str(calls), FAIL_ADO=str(int(fail_ado)),
-        EXISTING=str(int(existing)),
+        EXISTING=str(int(existing)), ADO_CRLF=str(int(ado_crlf)), PATH=str(tmp_path),
     )
     if target is None:
         env.pop("SHIP_TARGET", None)
@@ -79,6 +85,8 @@ az() {
     assert any(line.startswith("az repos pr create ") for line in lines) == (
         "ado" in expected_remotes and not fail_ado and not existing
     )
+    if "origin" in expected_remotes:
+        assert "gh pr edit https://github.com/example/repo/pull/42 --add-reviewer @copilot" in lines
     if "origin" in expected_remotes and "ado" in expected_remotes:
         assert next(i for i, line in enumerate(lines) if line.startswith("gh pr edit ")) < lines.index(
             "git push ado feature/test"
@@ -112,6 +120,7 @@ def test_powershell_ship_selects_platforms_without_real_network_calls(
         FAIL_ADO=str(int(fail_ado)),
         EXISTING=str(int(existing)),
         SHIP_SCRIPT=str(ROOT / "scripts" / "ship.ps1"),
+        PATH=str(tmp_path),
     )
     if target is None:
         env.pop("SHIP_TARGET", None)
@@ -183,6 +192,7 @@ def test_powershell_ship_stops_after_native_command_failure(tmp_path, failure, l
         FAILURE=failure,
         SHIP_TARGET="both",
         SHIP_SCRIPT=str(ROOT / "scripts" / "ship.ps1"),
+        PATH=str(tmp_path),
     )
     script = r"""
 function global:git {

@@ -27,6 +27,7 @@ if [ "$target" = github ] || [ "$target" = both ]; then
     fi
     github_pr=$(gh pr create -R TeplrGuy/Cardova --base main --head "$branch" --title "$title" --body "$body")
   fi
+  github_pr=${github_pr%$'\r'}
   if [ -z "$github_pr" ]; then
     echo "GitHub did not return a PR URL" >&2
     exit 1
@@ -43,6 +44,7 @@ if [ "$target" = ado ] || [ "$target" = both ]; then
     if [ -n "$ado_work_item" ]; then args+=(--work-items "$ado_work_item"); fi
     ado_pr=$("${args[@]}")
   fi
+  ado_pr=${ado_pr%$'\r'}
   if ! [[ "$ado_pr" =~ ^[0-9]+$ ]]; then
     echo "Azure DevOps did not return a numeric PR ID" >&2
     exit 1
