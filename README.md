@@ -5,12 +5,17 @@ description: Code review factory demonstration and setup.
 
 ## HRS review factory demo
 
-A small Flask service with nine planted issues, plus the review factory around it at three autonomy
+A small Flask service with nine issues planted on scenario branches, plus a review factory at three autonomy
 levels: **low** (gates and context, developer drives), **medium** (agents triage, implement, review and
 repair; a person merges) and **high** (agents also create issues and repair findings; merge on policy).
 
-> Demo code only. Every credential-like value is a fake placeholder. Deploy as needed for the purpose of demo.
-> The application contains intentionally planted security defects; restrict demo environments and use synthetic data.
+> The scenario branches contain intentionally planted security defects. Keep them isolated and use
+> synthetic data. The deployment candidate requires Microsoft Entra ID and separate deployment review.
+
+The candidate's project endpoints require a Microsoft Entra v2 access token with the
+`access_as_user` delegated scope. Set `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` to the tenant and API
+application IDs. Project `owner_id` values must contain the owner's Entra object ID. Configure
+`HRS_DB_PATH` for the database; the service does not yet provision or seed it.
 
 ## Start here
 ```bash

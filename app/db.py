@@ -1,21 +1,25 @@
+import os
 import sqlite3
+from contextlib import closing
 
-DB_PATH = "hrs.db"
-# Planted: hard-coded credential (fake placeholder value for the demo)
-REPORTING_DB_PASSWORD = "Hrs-Demo-Passw0rd-NOT-REAL"
+DB_PATH = os.environ.get("HRS_DB_PATH", "hrs.db")
 
 
 def get_conn():
     return sqlite3.connect(DB_PATH)
 
 
-def find_projects_by_client(client_name):
-    conn = get_conn()
-    # Planted: SQL injection via string formatting
-    query = f"SELECT id, name, client FROM projects WHERE client = '{client_name}'"
-    return conn.execute(query).fetchall()
+def find_projects_by_client(client_name, owner_id):
+    with closing(get_conn()) as conn:
+        return conn.execute(
+            "SELECT id, name, client FROM projects WHERE client = ? AND owner_id = ?",
+            (client_name, owner_id),
+        ).fetchall()
 
 
-def get_project(project_id):
-    conn = get_conn()
-    return conn.execute("SELECT id, name, client, owner_id FROM projects WHERE id = ?", (project_id,)).fetchone()
+def get_project(project_id, owner_id):
+    with closing(get_conn()) as conn:
+        return conn.execute(
+            "SELECT id, name, client FROM projects WHERE id = ? AND owner_id = ?",
+            (project_id, owner_id),
+        ).fetchone()
