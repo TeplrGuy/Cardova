@@ -31,6 +31,10 @@ binary changes, combined diffs, unsupported patch paths, and ambiguous hunk line
 Lines in a hunk that start with `--- ` or `+++ ` are rejected because they resemble patch headers.
 The guard is not a tamper-resistant policy when run from untrusted pull request code.
 
+The local Bash pre-push gate stops if pytest or the test-integrity check fails. Setting
+`GATE_HEADLESS=1` requires the headless review runner; a missing runner fails rather than falling
+back to manual instructions. The runner does not itself verify full review coverage.
+
 ## Start here
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
