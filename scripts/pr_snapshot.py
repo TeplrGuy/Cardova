@@ -3,7 +3,10 @@
 Usage: python scripts/pr_snapshot.py <pr-number> | python scripts/merge_policy.py --stdin
 Maps check run names to policy names with CHECK_MAP below; adjust to your workflow job names.
 """
-import json, re, subprocess, sys
+import json
+import re
+import subprocess
+import sys
 
 CHECK_MAP = {"tests": "tests", "test-integrity": "test-integrity", "CodeQL": "code-scanning",
              "Analyze (python)": "code-scanning", "secret-scanning": "secret-scanning",
@@ -27,7 +30,7 @@ def main():
          "{reviewThreads(first:100){nodes{isResolved}}}}}")
     th = json.loads(gh("api", "graphql", "-f", f"query={q}", "-F", f"o={owner}", "-F", f"r={repo}", "-F", f"n={n}"))
     nodes = th["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
-    repairs = sum(1 for c in pr.get("commits", []) if re.search(r"^Agent-Repair:", c.get("messageBody", ""), re.M))
+    repairs = sum(1 for c in pr.get("commits", []) if re.search(r"^Agent-Repair:", c.get("messageBody", ""), re.MULTILINE))
     json.dump({"title": pr["title"], "head_sha": pr["headRefOid"], "reviewed_sha": reviewed,
                "changed_files": [f["path"] for f in pr.get("files", [])], "checks": checks,
                "labels": [l["name"] for l in pr.get("labels", [])],

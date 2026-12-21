@@ -4,7 +4,14 @@ Runs the deterministic parts in the terminal and tells you when to switch to the
 feature (VS Code, Copilot CLI, GitHub or Azure DevOps). Each act has a fallback.
 Full run of show: docs/demos/DEMO-<LEVEL>.md
 """
-import argparse, os, shlex, subprocess, sys, textwrap
+import argparse
+import importlib
+import os
+import shlex
+import subprocess
+import sys
+import textwrap
+
 import _policy as P
 
 ROOT = P.ROOT
@@ -13,7 +20,9 @@ PY = shlex.quote(sys.executable)
 def run(cmd, level):
     print(P.dim("$ " + cmd.replace(PY + " ", "python ")))
     env = dict(os.environ, FACTORY_LEVEL=level)
-    subprocess.run(cmd, shell=True, cwd=ROOT, env=env)
+    result = subprocess.run(cmd, shell=True, cwd=ROOT, env=env, check=False)
+    if result.returncode:
+        print(P.warn(f"  Command exited with status {result.returncode}."))
 
 ACTS = {
  "low": ("Low autonomy · gates and context, developer at the keyboard", [
@@ -21,8 +30,8 @@ ACTS = {
      ("run", "git --no-pager ls-files .github docs/threat-model.md docs/workitems/4211.md docs/factory-policy.toml"),
      ("run", "git --no-pager diff --stat main...feature/4211-client-filter")]),
    ("Lens ensemble review in the IDE", "Five specialist lenses on two model families, in parallel, then verify and aggregate.", [
-     ("live", "VS Code Chat › agent picker › review-orchestrator › 'review my changes against main'\n"
-              "or headless: scripts/review-local.sh (Copilot CLI with an allow/deny tool sandbox)"),
+     ("live", ("VS Code Chat › agent picker › review-orchestrator › 'review my changes against main'\n"
+               "or headless: scripts/review-local.sh (Copilot CLI with an allow/deny tool sandbox)")),
      ("fallback", "demo-kit/recordings/low-evidence-bundle.md")]),
    ("/security-review with AI secret detection", "A dedicated security agent with secret scanning on the full change.", [
      ("live", "VS Code Chat or Copilot CLI: /security-review\n(secret detection: .vscode/settings.json, or /settings aiSecretDetection on in the CLI)")]),
@@ -43,12 +52,12 @@ ACTS = {
    ("Triage decides what an agent may take", "Rules from the factory policy: testable criteria, priority, paths.", [
      ("run", " ; ".join(f"{PY} scripts/triage_check.py docs/workitems/{w}.md" for w in ("4214", "4216", "4217", "4301")))]),
    ("Ready issues go to Copilot cloud agent", "The issue form, triage workflow and assignment run without a person in between.", [
-     ("live", "GitHub: open an issue from the 'Bug fix' form › issue-triage labels it ready-for-agent and assigns Copilot\n"
-              "Azure DevOps: work item 4214 › developer starts Copilot from VS Code with the Azure DevOps MCP server")]),
+     ("live", ("GitHub: open an issue from the 'Bug fix' form › issue-triage labels it ready-for-agent and assigns Copilot\n"
+               "Azure DevOps: work item 4214 › developer starts Copilot from VS Code with the Azure DevOps MCP server"))]),
    ("The agent PR is reviewed three ways", "Copilot code review, the lens review harness and the required gates.", [
      ("run", "git --no-pager diff --stat feature/4211-client-filter agent/4301-open-redirect"),
-     ("live", "GitHub: PR › Copilot code review (Balanced/Max) + review-harness comments + gates\n"
-              "Azure DevOps: PR › Copilot reviewer (branch policy) + pr-review-harness pipeline thread"),
+     ("live", ("GitHub: PR › Copilot code review (Balanced/Max) + review-harness comments + gates\n"
+               "Azure DevOps: PR › Copilot reviewer (branch policy) + pr-review-harness pipeline thread")),
      ("fallback", "demo-kit/recordings/medium-agent-pr.md")]),
    ("Repairs inside agreed limits", "Agents may fix lint and failing tests in changed code, twice. Never gates, tests or workflows.", [
      ("run", " ; ".join(f"{PY} scripts/repair_guard.py --fixture demo-kit/fixtures/repairs/{r}.json"
@@ -87,7 +96,8 @@ def main():
     title, acts = ACTS[a.level]
     banner(title, "35;1")
     try:
-        import flask, pytest  # noqa: F401
+        importlib.import_module("flask")
+        importlib.import_module("pytest")
     except ImportError:
         print(P.warn("  Tip: pip install -r requirements.txt so the test acts run."))
     for i, (name, line, steps) in enumerate(acts, 1):

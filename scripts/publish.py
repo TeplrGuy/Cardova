@@ -8,7 +8,13 @@ Needs: git; Azure CLI with the azure-devops extension (`az extension add -n azur
 GitHub CLI (`gh auth login`, scopes repo + workflow + admin:repo_hook). Safe to re-run: existing
 pipelines, policies, work items, issues and PRs are reused, not duplicated.
 """
-import argparse, json, pathlib, re, shutil, subprocess, sys
+import argparse
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ADO_ORG, ADO_PROJECT = "https://dev.azure.com/contoso-uni", "Cardova"
@@ -19,7 +25,7 @@ def sh(cmd, check=True, capture=True):
     if sys.platform == "win32" and cmd and cmd[0] == "az":
         cmd = ["az.cmd", *cmd[1:]]
     print("  $ " + " ".join(cmd))
-    r = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=capture)
+    r = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=capture, check=False)
     if check and r.returncode:
         sys.exit(f"Failed: {' '.join(cmd)}\n{(r.stderr or r.stdout or '').strip()}")
     return (r.stdout or "").strip()
@@ -42,7 +48,7 @@ def push(remote, url, force):
     remote_main = sh(["git", "ls-remote", "--heads", remote, "main"], check=False)
     if remote_main and not force:
         sha = remote_main.split()[0]
-        if subprocess.run(["git", "merge-base", "--is-ancestor", sha, "main"], cwd=ROOT).returncode:
+        if subprocess.run(["git", "merge-base", "--is-ancestor", sha, "main"], cwd=ROOT, check=False).returncode:
             sys.exit(f"{remote} already has a 'main' with other commits (e.g. an initial README).\n"
                      f"Re-run with --force to replace it with the demo's main (only do this on a new, empty repo).")
     sh(["git", "push", remote, *[f"+{b}:{b}" if force else f"{b}:{b}" for b in BRANCHES]], capture=False)
@@ -104,13 +110,13 @@ def ado(level, force, reviewer):
         if found: ids[n] = found[0]["id"]; continue
         r = subprocess.run(["az", "boards", "work-item", "create", "--type", wtype, "--title", title, "--description",
                             "<pre>" + body.replace("&", "&amp;").replace("<", "&lt;") + "</pre>", "--fields", "System.Tags=hrs-demo",
-                            "--org", ADO_ORG, "--project", ADO_PROJECT, "-o", "json"], cwd=ROOT, text=True, capture_output=True)
+                            "--org", ADO_ORG, "--project", ADO_PROJECT, "-o", "json"], cwd=ROOT, text=True, capture_output=True, check=False)
         if r.returncode and wtype == "User Story":   # Basic process has no User Story
             r = subprocess.run(["az", "boards", "work-item", "create", "--type", "Issue", "--title", title,
-                                "--org", ADO_ORG, "--project", ADO_PROJECT, "-o", "json"], cwd=ROOT, text=True, capture_output=True)
+                                "--org", ADO_ORG, "--project", ADO_PROJECT, "-o", "json"], cwd=ROOT, text=True, capture_output=True, check=False)
         if r.returncode and wtype == "Bug":
             r = subprocess.run(["az", "boards", "work-item", "create", "--type", "Issue", "--title", title,
-                                "--org", ADO_ORG, "--project", ADO_PROJECT, "-o", "json"], cwd=ROOT, text=True, capture_output=True)
+                                "--org", ADO_ORG, "--project", ADO_PROJECT, "-o", "json"], cwd=ROOT, text=True, capture_output=True, check=False)
         if r.returncode: print("  ! could not create", title, "-", r.stderr.strip()[:160]); continue
         ids[n] = json.loads(r.stdout)["id"]
     print("  " + ", ".join(f"{k}=#{v}" for k, v in ids.items()))

@@ -9,8 +9,15 @@ Input: --fixture repairs/x.json  |  --diff file.patch --category C --attempt N
        |  --commit REF  (reads the 'Agent-Repair: <category>; attempt=<n>' trailer)
 Exit code: 0 = allowed, 10 = goes to a person.
 """
-import argparse, json, re, subprocess, sys
+import argparse
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
 import _policy as P
+
 
 def files_and_lines(diff):
     files, added, removed, cur = [], [], [], None
@@ -46,10 +53,10 @@ def evaluate(diff, category, attempt, pol):
     return reasons
 
 def from_commit(ref):
-    msg = subprocess.run(["git", "log", "-1", "--format=%B", ref], capture_output=True, text=True).stdout
-    m = re.search(r"^Agent-Repair:\s*([\w-]+);\s*attempt=(\d+)", msg, re.M)
+    msg = subprocess.run(["git", "log", "-1", "--format=%B", ref], capture_output=True, text=True, check=True).stdout
+    m = re.search(r"^Agent-Repair:\s*([\w-]+);\s*attempt=(\d+)", msg, re.MULTILINE)
     if not m: return None
-    diff = subprocess.run(["git", "diff", f"{ref}~1", ref], capture_output=True, text=True).stdout
+    diff = subprocess.run(["git", "diff", f"{ref}~1", ref], capture_output=True, text=True, check=True).stdout
     return diff, m.group(1), int(m.group(2))
 
 def main():
@@ -58,13 +65,15 @@ def main():
     ap.add_argument("--attempt", type=int, default=1); ap.add_argument("--commit"); ap.add_argument("--level", choices=P.LEVELS)
     a = ap.parse_args(); pol = P.load(a.level)
     if a.fixture:
-        fx = json.load(open(a.fixture, encoding="utf-8")); diff, cat, att, title = fx["diff"], fx["category"], fx["attempt"], fx.get("title", a.fixture)
+        with open(a.fixture, encoding="utf-8") as source:
+            fx = json.load(source)
+        diff, cat, att, title = fx["diff"], fx["category"], fx["attempt"], fx.get("title", a.fixture)
     elif a.commit:
         got = from_commit(a.commit)
         if not got: print("No Agent-Repair trailer on", a.commit, "- not an agent repair; nothing to check."); sys.exit(0)
         diff, cat, att = got; title = f"commit {a.commit}"
     elif a.diff and a.category:
-        diff, cat, att, title = open(a.diff, encoding="utf-8").read(), a.category, a.attempt, a.diff
+        diff, cat, att, title = pathlib.Path(a.diff).read_text(encoding="utf-8"), a.category, a.attempt, a.diff
     else: ap.error("use --fixture, --commit, or --diff with --category")
     reasons = evaluate(diff, cat, att, pol)
     print(f"{P.dim('repair')} {title}  [level={pol['level']}, category={cat}, attempt={att}]")
