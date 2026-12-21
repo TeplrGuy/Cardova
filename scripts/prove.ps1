@@ -15,10 +15,16 @@ git archive demo/answers "demo-kit/scenarios/$scenario/proof" -o $archive
 tar -xf $archive -C $tmp
 Remove-Item $archive -Force
 New-Item -ItemType Directory -Force -Path (Join-Path $tmp tests) | Out-Null
-Copy-Item (Join-Path $tmp "demo-kit/scenarios/$scenario/proof/*.py") (Join-Path $tmp tests)
+Get-ChildItem (Join-Path $tmp "demo-kit/scenarios/$scenario/proof") -Filter *.py |
+    Copy-Item -Destination (Join-Path $tmp tests)
 
 Push-Location $tmp
-py -3 -m pytest -q "tests/test_proof_${scenario}_*.py"
+$proofFiles = @(
+    Get-ChildItem (Join-Path $tmp tests) -Filter "test_proof_${scenario}_*.py" |
+        Select-Object -ExpandProperty FullName
+)
+$arguments = @('-3', '-m', 'pytest', '-q') + $proofFiles
+py @arguments
 $failedStatus = $LASTEXITCODE
 Pop-Location
 if ($failedStatus -eq 0) {
@@ -34,7 +40,12 @@ git -C $tmp apply $patchPath
 Remove-Item $patchPath -Force
 
 Push-Location $tmp
-py -3 -m pytest -q "tests/test_proof_${scenario}_*.py"
+$proofFiles = @(
+    Get-ChildItem (Join-Path $tmp tests) -Filter "test_proof_${scenario}_*.py" |
+        Select-Object -ExpandProperty FullName
+)
+$arguments = @('-3', '-m', 'pytest', '-q') + $proofFiles
+py @arguments
 $passedStatus = $LASTEXITCODE
 Pop-Location
 git worktree remove --force $tmp
