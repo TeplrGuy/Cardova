@@ -11,6 +11,8 @@ Follow docs/factory-policy.toml. Write the evidence bundle to review/evidence.md
 as JSON lines to review/findings.jsonl. Do not modify files outside review/ and tests/proof_*.py." \
   --agent review-orchestrator \
   --allow-tool 'shell(git diff:*)' --allow-tool 'shell(git log:*)' --allow-tool 'shell(git show:*)' \
+  --allow-tool 'shell(git --no-pager diff:*)' --allow-tool 'shell(git --no-pager log:*)' \
+  --allow-tool 'shell(git --no-pager show:*)' --allow-tool 'shell(git --no-pager status:*)' \
   --allow-tool 'shell(git status:*)' --allow-tool 'shell(git rev-parse:*)' \
   --allow-tool 'shell(pytest:*)' --allow-tool 'shell(python3 scripts/:*)' --allow-tool 'shell(py -3 scripts/:*)' \
   --allow-tool 'write(review/**)' --allow-tool 'read(app/**)' --allow-tool 'read(tests/**)' \
