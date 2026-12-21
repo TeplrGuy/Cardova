@@ -15,7 +15,9 @@ repair; a person merges) and **high** (agents also create issues and repair find
 The candidate's project endpoints require a Microsoft Entra v2 access token with the
 `access_as_user` delegated scope. Set `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID` to the tenant and API
 application IDs. Project `owner_id` values must contain the owner's Entra object ID. Configure
-`HRS_DB_PATH` for the database; the service does not yet provision or seed it.
+`HRS_DB_PATH` for the database. The production entry point creates the schema but does not seed data.
+Run `python -m app` to start the Waitress server, which listens on `PORT` (default `8000`) and
+`APP_HOST` (default `127.0.0.1`). Azure hosting must set `APP_HOST=0.0.0.0` to accept routed traffic.
 
 ## Start here
 ```bash

@@ -9,6 +9,15 @@ def get_conn():
     return sqlite3.connect(DB_PATH)
 
 
+def initialize_schema():
+    with closing(get_conn()) as conn, conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS projects "
+            "(id INTEGER PRIMARY KEY, name TEXT NOT NULL, "
+            "client TEXT NOT NULL, owner_id TEXT NOT NULL)"
+        )
+
+
 def find_projects_by_client(client_name, owner_id):
     with closing(get_conn()) as conn:
         return conn.execute(
