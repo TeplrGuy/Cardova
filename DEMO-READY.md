@@ -12,6 +12,10 @@ description: Status and manual steps for the LOW Cardova code-review demonstrati
 | GitHub | LOW | [PR #4](https://github.com/TeplrGuy/Cardova/pull/4) is merged, not open | GitHub Actions, rulesets none | Not available |
 | Azure DevOps | LOW | Not created yet | No pipelines created yet | Not run |
 
+The local review harness is installed. It uses Copilot CLI plus the repository `review-orchestrator`
+agent and lens skills. A live S1 run loaded the agent and produced review findings, but the headless
+session stopped on additional approval prompts and did not complete an evidence file.
+
 ## Scenarios
 
 | ID | Branch | GitHub issue | Azure DevOps work item | Prove result |
@@ -64,3 +68,4 @@ az repos pr create --org https://dev.azure.com/contoso-uni --project Cardova --r
 * Azure DevOps pipeline path: `Project settings > Repositories > Cardova > Policies`. Add LOW build validation for `hrs-gates`, minimum 1 reviewer, comment resolution, and no auto-complete.
 * Azure DevOps pipeline path: `Project settings > Repositories > Security`. Allow the build service to contribute to pull requests if review threads are used.
 * Agentic workflows: `gh aw compile` did not complete in this Windows session. Run it from a working shell and commit generated `.lock.yml` files if it completes.
+* Local review: run `scripts/review-local.sh` in Git Bash or `scripts/review-local.ps1` in PowerShell. An interactive run may ask for approval for Git diff/log/show and pytest commands; the script intentionally keeps push, commit, curl, and rm denied.
