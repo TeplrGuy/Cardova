@@ -76,13 +76,47 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Start the application
         run: |
-          flask --app app.main run --host 127.0.0.1 --port 5000 > flask.log 2>&1 &
+          APP_HOST=127.0.0.1 PORT=5000 python -m app > flask.log 2>&1 &
           echo $! > flask.pid
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5000/health && exit 0; sleep 1; done
           cat flask.log
           exit 1
       - name: OWASP ZAP baseline scan
-        run: docker run --network host -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:5000/health -I
+        run: |
+          docker run --network host --tmpfs /zap/wrk:rw,mode=1777 \
+            -v "$GITHUB_WORKSPACE/.github/zap/baseline.conf:/zap/wrk/baseline.conf:ro" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t http://127.0.0.1:5000/health -c baseline.conf
+      - name: OWASP ZAP passive public API scan
+        run: |
+          docker run --network host --tmpfs /zap/wrk:rw,mode=1777 \
+            -v "$GITHUB_WORKSPACE/.github/zap/baseline.conf:/zap/wrk/baseline.conf:ro" \
+            -v "$GITHUB_WORKSPACE/.github/zap/openapi.json:/zap/wrk/openapi.json:ro" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t openapi.json -f openapi -O http://127.0.0.1:5000 -c baseline.conf -S -T 5
+      - name: OWASP ZAP passive authenticated API scan
+        run: |
+          DYNAMIC_TEST_MODE=1 DAST_PORT=5001 python -m scripts.dast_test_server > "$RUNNER_TEMP/cardova-dast.log" 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true; wait "$fixture_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5001/health > /dev/null; then break; fi
+            sleep 1
+          done
+          if ! curl -fsS http://127.0.0.1:5001/health > /dev/null; then
+            cat "$RUNNER_TEMP/cardova-dast.log"
+            exit 1
+          fi
+          docker run --network host --tmpfs /zap/wrk:rw,mode=1777 \
+            -e DAST_FIXTURE_URL=http://127.0.0.1:5001 \
+            -v "$GITHUB_WORKSPACE/.github/zap/baseline.conf:/zap/wrk/baseline.conf:ro" \
+            -v "$GITHUB_WORKSPACE/.github/zap/authenticated.json:/zap/wrk/authenticated.json:ro" \
+            -v "$GITHUB_WORKSPACE/.github/zap/auth_hook.py:/zap/wrk/auth_hook.py:ro" \
+            ghcr.io/zaproxy/zaproxy:stable zap-api-scan.py \
+            -t authenticated.json -f openapi -O http://127.0.0.1:5001 \
+            -c baseline.conf --hook=/zap/wrk/auth_hook.py -S -T 5
+          curl -fsS http://127.0.0.1:5001/__dast/status | python -c \
+            'import json,sys; c=json.load(sys.stdin); sys.exit(0 if c["/projects"] > 0 and c["/projects/1"] > 0 else 1)'
 
   integrity-scan:
     runs-on: ubuntu-latest

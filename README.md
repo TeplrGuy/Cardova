@@ -57,6 +57,11 @@ or the error rate is 1% or higher. These are illustrative smoke-test thresholds,
 The GitHub job exercises only `/health` locally; representative capacity testing requires a production-like
 QA environment and realistic data and workload.
 
+The GitHub DAST job runs ZAP passive scans against `/health`, the public API routes, and authenticated
+project routes. The authenticated scan uses an isolated, loopback-only fixture with synthetic identities
+and data. It does not scan deployed environments. The scans treat the cache rule as informational
+because `no-store` is intentional and covered by tests.
+
 ## Layout
 | Path | Purpose |
 |---|---|
