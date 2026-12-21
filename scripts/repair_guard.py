@@ -59,7 +59,8 @@ def files_and_lines(diff):
             files.append(value)
         return value
 
-    for raw_line in diff.split("\n"):
+    lines = diff.split("\n")
+    for index, raw_line in enumerate(lines):
         line = raw_line.removesuffix("\r")
         if line.startswith(("diff --cc ", "diff --combined ", "@@@")):
             errors.append("combined diffs cannot be inspected")
@@ -111,6 +112,8 @@ def files_and_lines(diff):
                 errors.append("invalid unified hunk header")
         elif in_hunk and line.startswith(("--- ", "+++ ")):
             errors.append("ambiguous patch header or hunk line cannot be inspected")
+        elif in_hunk and re.search(r"\[-.*?-\]|\{\+.*?\+\}", line):
+            errors.append("word-diff markers cannot be inspected")
         elif in_hunk and line.startswith("+"):
             if new is None: errors.append("added line has no inspectable destination")
             section["changed"] = True
@@ -119,6 +122,10 @@ def files_and_lines(diff):
             if old is None: errors.append("removed line has no inspectable source")
             section["changed"] = True
             removed.append((old, line[1:]))
+        elif in_hunk and (line.startswith(" ") or line == r"\ No newline at end of file"):
+            continue
+        elif in_hunk and (line or index != len(lines) - 1):
+            errors.append("unexpected content inside a patch hunk")
         elif not in_hunk and line and not line.startswith(("index ", "similarity index ", "dissimilarity index ")):
             errors.append("unexpected content outside a patch hunk")
     finish_section()

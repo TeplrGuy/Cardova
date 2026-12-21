@@ -56,6 +56,41 @@ ROOT = Path(__file__).resolve().parent.parent
             10,
         ),
         ("--- a/app/main.py\n+++ b/app/main.py\n@@ not a unified hunk\n-old\n+new\n", 1, 10),
+        (
+            (
+                "diff --git a/tests/test_x.py b/tests/test_x.py\nold mode 100644\nnew mode 100755\n"
+                "--- a/tests/test_x.py\n+++ b/tests/test_x.py\n@@ -1 +1 @@\n"
+                "[-def test_x(): assert True-]{+pass+}\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            (
+                "diff --git a/tests/test_x.py b/tests/test_x.py\nold mode 100644\nnew mode 100755\n"
+                "--- a/tests/test_x.py\n+++ b/tests/test_x.py\n@@ -1 +1 @@\n"
+                " [-def test_x(): assert True-]{+pass+}\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            (
+                "diff --git a/tests/test_x.py b/tests/test_x.py\nold mode 100644\nnew mode 100755\n"
+                "--- a/tests/test_x.py\n+++ b/tests/test_x.py\n@@ -1 +1 @@\n"
+                "+[-def test_x(): assert True-]{+pass+}\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            (
+                "--- a/app/main.py\n+++ b/app/main.py\n@@ -1,2 +1,2 @@\n context\n-old\n+new\n"
+                "\\ No newline at end of file\n"
+            ),
+            1,
+            0,
+        ),
         ("--- a/tests/test_x.py\n+++ b/tests/helper.py\n@@ -1 +1 @@\n-import a\n+import b\n", 1, 10),
         (
             (
