@@ -1,9 +1,9 @@
 # Owned paths always need the owner's approval, at every autonomy level.
 # Paths with no owner here (app/main.py, tests/) are where high autonomy may merge on policy.
-/app/auth.py              @TeplrGuy
-/app/db.py                @TeplrGuy
-/requirements.txt         @TeplrGuy
-/.github/                 @TeplrGuy
-/scripts/                 @TeplrGuy
-/platforms/               @TeplrGuy
-/docs/factory*            @TeplrGuy
+/app/auth.py              @TeplrGuy @gibster-dev
+/app/db.py                @TeplrGuy @gibster-dev
+/requirements.txt         @TeplrGuy @gibster-dev
+/.github/                 @TeplrGuy @gibster-dev
+/scripts/                 @TeplrGuy @gibster-dev
+/platforms/               @TeplrGuy @gibster-dev
+/docs/factory*            @TeplrGuy @gibster-dev
