@@ -1,4 +1,7 @@
-from flask import Flask, jsonify, redirect, request, g
+import csv
+import io
+
+from flask import Flask, jsonify, redirect, request, g, Response
 
 from app import db
 
@@ -14,6 +17,18 @@ def health():
 def projects():
     client = request.args.get("client", "")
     return jsonify(db.find_projects_by_client(client))
+
+
+@app.get("/projects/export.csv")
+def export_projects_csv():
+    client = request.args.get("client", "")
+    rows = db.find_projects_by_client(client)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["id", "name", "client"])
+    for project_id, name, project_client in rows:
+        writer.writerow([project_id, name, project_client])
+    return Response(output.getvalue(), mimetype="text/csv")
 
 
 @app.get("/projects/<int:project_id>")
