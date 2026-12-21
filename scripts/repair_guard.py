@@ -20,15 +20,58 @@ import _policy as P
 
 
 def files_and_lines(diff):
-    files, added, removed, cur = [], [], [], None
+    files, added, removed, errors = [], [], [], []
+    old, new, in_hunk = None, None, False
+
+    def path(value, prefix=""):
+        if value == "/dev/null":
+            return None
+        if prefix and not value.startswith(prefix):
+            errors.append(f"unrecognized patch path: {value}")
+            return None
+        value = value.removeprefix(prefix) if prefix else value
+        if (
+            not re.fullmatch(r"[A-Za-z0-9._/-]+", value)
+            or any(part in {"", ".", ".."} for part in value.split("/"))
+        ):
+            errors.append(f"unsupported patch path: {value}")
+            return None
+        if value not in files:
+            files.append(value)
+        return value
+
     for line in diff.splitlines():
-        if line.startswith("+++ "):
-            cur = line[4:].removeprefix("b/").strip()
-            if cur != "/dev/null": files.append(cur)
-        elif line.startswith("--- "): continue
-        elif line.startswith("+"): added.append((cur, line[1:]))
-        elif line.startswith("-"): removed.append((cur, line[1:]))
-    return files, added, removed
+        if line.startswith("diff --git "):
+            in_hunk = False
+            match = re.fullmatch(r"diff --git a/([A-Za-z0-9._/-]+) b/([A-Za-z0-9._/-]+)", line)
+            if not match:
+                errors.append("unsupported Git diff header")
+                old = new = None
+            else:
+                old, new = path(match.group(1)), path(match.group(2))
+        elif not in_hunk and line.startswith("--- "):
+            old = path(line[4:], "a/")
+        elif not in_hunk and line.startswith("+++ "):
+            new = path(line[4:], "b/")
+            if new is None and old and old.startswith("tests/"):
+                errors.append(f"deletes test file {old}")
+        elif not in_hunk and line.startswith(("rename from ", "copy from ")):
+            old = path(line.split(" ", 2)[2])
+            if line.startswith("rename from ") and old and old.startswith("tests/"):
+                errors.append(f"renames test file {old}")
+        elif not in_hunk and line.startswith(("rename to ", "copy to ")):
+            new = path(line.split(" ", 2)[2])
+        elif not in_hunk and (line.startswith("Binary files ") or line == "GIT binary patch"):
+            errors.append("binary changes cannot be inspected")
+        elif line.startswith("@@ "):
+            in_hunk = True
+        elif in_hunk and line.startswith("+"):
+            if new is None: errors.append("added line has no inspectable destination")
+            added.append((new, line[1:]))
+        elif in_hunk and line.startswith("-"):
+            if old is None: errors.append("removed line has no inspectable source")
+            removed.append((old, line[1:]))
+    return files, added, removed, errors
 
 def evaluate(diff, category, attempt, pol):
     lvl, r, s = pol["level"], pol["repair"], pol["scope"]
@@ -37,8 +80,11 @@ def evaluate(diff, category, attempt, pol):
         return ["low autonomy: agents don't repair on their own; the developer fixes or directs the agent"]
     allowed = r["medium_allowed"] if lvl == "medium" else r["high_allowed"]
     if category not in allowed: reasons.append(f"category '{category}' isn't an agreed repair at {lvl} autonomy")
-    if attempt > r["max_attempts"]: reasons.append(f"attempt {attempt} exceeds the limit of {r['max_attempts']}")
-    files, added, removed = files_and_lines(diff)
+    if not isinstance(attempt, int) or isinstance(attempt, bool) or not 1 <= attempt <= r["max_attempts"]:
+        reasons.append(f"attempt must be between 1 and {r['max_attempts']}")
+    files, added, removed, errors = files_and_lines(diff)
+    if not files: reasons.append("no inspectable files in repair diff")
+    reasons.extend(errors)
     for f in files:
         if P.in_paths(f, s["never_paths"]): reasons.append(f"touches {f}: never in scope (workflows, rules, scripts, dependencies)")
         elif P.in_paths(f, s["security_sensitive"]): reasons.append(f"touches {f}: security-sensitive, a person decides")

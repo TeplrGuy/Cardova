@@ -1,0 +1,92 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+@pytest.mark.parametrize(
+    ("diff", "attempt", "expected"),
+    [
+        (
+            (
+                "diff --git a/scripts/guard.py b/scripts/guard.py\n"
+                "deleted file mode 100644\n--- a/scripts/guard.py\n+++ /dev/null\n"
+                "@@ -1 +0,0 @@\n-print('guard')\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            (
+                "diff --git a/app/auth.py b/app/renamed.py\n"
+                "similarity index 100%\nrename from app/auth.py\nrename to app/renamed.py\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            (
+                "diff --git a/tests/test_example.py b/tests/test_example.py\n"
+                "deleted file mode 100644\n--- a/tests/test_example.py\n+++ /dev/null\n"
+                "@@ -1,2 +0,0 @@\n-def test_example():\n-    assert True\n"
+            ),
+            1,
+            10,
+        ),
+        (
+            (
+                "diff --git a/tests/test_x.py b/docs/workitems/test_x.py\n"
+                "similarity index 100%\nrename from tests/test_x.py\n"
+                "rename to docs/workitems/test_x.py\n"
+            ),
+            1,
+            10,
+        ),
+        ("--- a/app/../scripts/guard.py\n+++ b/app/../scripts/guard.py\n", 1, 10),
+        ("diff --git a/app/data.bin b/app/data.bin\nBinary files differ\n", 1, 10),
+        ("--- /dev/null\n+++ b/tests/test_x.py\n@@ -0,0 +1 @@\n-assert True\n", 1, 10),
+        ("--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n", 0, 10),
+        ("", 1, 10),
+        ("--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n", 1, 0),
+    ],
+)
+def test_repair_guard_checks_deleted_and_renamed_paths(tmp_path, diff, attempt, expected):
+    patch = tmp_path / "repair.patch"
+    patch.write_text(diff, encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable, str(ROOT / "scripts" / "repair_guard.py"),
+            "--diff", str(patch), "--category", "lint", "--attempt", str(attempt),
+            "--level", "medium",
+        ],
+        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    assert result.returncode == expected, result.stdout + result.stderr
+
+
+def test_repair_guard_checks_a_real_renamed_commit(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "auth.py").write_text("value = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "app"], cwd=tmp_path, check=True)
+    git_identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com"]
+    subprocess.run(
+        ["git", *git_identity, "commit", "-q", "-m", "initial"],
+        cwd=tmp_path, check=True,
+    )
+    (app / "auth.py").rename(app / "renamed.py")
+    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", *git_identity, "commit", "-q", "-m", "rename", "-m", "Agent-Repair: lint; attempt=1"],
+        cwd=tmp_path, check=True,
+    )
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "repair_guard.py"), "--commit", "HEAD", "--level", "medium"],
+        cwd=tmp_path, capture_output=True, text=True, encoding="utf-8", check=False,
+    )
+    assert result.returncode == 10, result.stdout + result.stderr
+    assert "security-sensitive" in result.stdout

@@ -26,6 +26,10 @@ the environment; the review job fails if this protection is absent. Inspection e
 instead of requesting approval. Enforce the workflow from a trusted source before relying on it as
 a tamper-resistant policy.
 
+The repair guard checks both old and new paths, rejects test-file deletion or renaming, and sends
+binary changes and unsupported patch paths to a person. It is not a tamper-resistant policy when
+run from untrusted pull request code.
+
 ## Start here
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
