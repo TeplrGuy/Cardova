@@ -32,8 +32,16 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           python3 scripts/pr_snapshot.py "${{ steps.pr.outputs.n }}" > pr.json
-          set +e; python3 scripts/merge_policy.py --stdin < pr.json | tee route.txt; code=$?; set -e
-          if [ $code -eq 0 ]; then echo "route=auto" >> "$GITHUB_OUTPUT"; else echo "route=human" >> "$GITHUB_OUTPUT"; fi
+          set +e
+          python3 scripts/merge_policy.py --stdin < pr.json | tee route.txt
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          if [ "${statuses[1]}" -ne 0 ]; then exit "${statuses[1]}"; fi
+          case "${statuses[0]}" in
+            0) echo "route=auto" >> "$GITHUB_OUTPUT" ;;
+            10) echo "route=human" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Merge policy evaluation failed: ${statuses[0]}" >&2; exit "${statuses[0]}" ;;
+          esac
       - name: Record and act
         if: steps.pr.outputs.n != ''
         env: { GH_TOKEN: "${{ github.token }}", N: "${{ steps.pr.outputs.n }}", ROUTE: "${{ steps.eval.outputs.route }}" }
