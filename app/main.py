@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, redirect, request, g
+from flask import Flask, jsonify, redirect, request
 
 from app import db
 
