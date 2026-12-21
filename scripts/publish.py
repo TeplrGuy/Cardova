@@ -16,10 +16,12 @@ GH_REPO = "TeplrGuy/Cardova"
 BRANCHES = ["main", "feature/4211-client-filter", "fix/4211-review-findings", "agent/4301-open-redirect"]
 
 def sh(cmd, check=True, capture=True):
+    if sys.platform == "win32" and cmd and cmd[0] == "az":
+        cmd = ["az.cmd", *cmd[1:]]
     print("  $ " + " ".join(cmd))
     r = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=capture)
     if check and r.returncode:
-        sys.exit(f"Failed: {' '.join(cmd)}\n{(r.stderr or r.stdout).strip()}")
+        sys.exit(f"Failed: {' '.join(cmd)}\n{(r.stderr or r.stdout or '').strip()}")
     return (r.stdout or "").strip()
 
 def js(cmd):
