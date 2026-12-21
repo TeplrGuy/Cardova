@@ -1,0 +1,42 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Cardova synthetic authenticated scan targets",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {"url": "http://127.0.0.1:5001"}
+  ],
+  "paths": {
+    "/projects": {
+      "get": {
+        "parameters": [
+          {
+            "name": "client",
+            "in": "query",
+            "required": true,
+            "schema": {"type": "string", "default": "synthetic-client"}
+          }
+        ],
+        "responses": {
+          "200": {"description": "Projects owned by the synthetic user"}
+        }
+      }
+    },
+    "/projects/{project_id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {"type": "integer", "default": 1}
+          }
+        ],
+        "responses": {
+          "200": {"description": "Project owned by the synthetic user"}
+        }
+      }
+    }
+  }
+}

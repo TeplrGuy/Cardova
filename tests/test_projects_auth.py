@@ -3,6 +3,7 @@ import sqlite3
 import threading
 import time
 from types import SimpleNamespace
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import jwt
@@ -106,7 +107,22 @@ def test_authenticated_project_over_http(api):
         )
         with urlopen(request, timeout=5) as response:
             assert response.status == 200
+            assert response.headers["Cache-Control"] == "no-store"
             assert json.load(response) == {"id": 1, "name": "mine", "client": "Acme"}
+
+        with pytest.raises(HTTPError) as unauthenticated:
+            urlopen(f"http://127.0.0.1:{server.server_port}/projects/1", timeout=5)
+        with unauthenticated.value:
+            assert unauthenticated.value.code == 401
+
+        other_user_request = Request(
+            f"http://127.0.0.1:{server.server_port}/projects/1",
+            headers={"Authorization": f"Bearer {token(oid=OTHER)}"},
+        )
+        with pytest.raises(HTTPError) as forbidden_record:
+            urlopen(other_user_request, timeout=5)
+        with forbidden_record.value:
+            assert forbidden_record.value.code == 404
     finally:
         server.shutdown()
         thread.join(timeout=5)
