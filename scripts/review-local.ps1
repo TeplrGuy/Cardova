@@ -5,9 +5,12 @@ New-Item -ItemType Directory -Force -Path review | Out-Null
 $prompt = "Use the review-orchestrator agent on the changes in $base...HEAD. Follow docs/factory-policy.toml. Write the evidence bundle to review/evidence.md and the findings as JSON lines to review/findings.jsonl. Do not modify files outside review/."
 copilot -p $prompt `
     --agent review-orchestrator `
-    --allow-tool 'shell(git:*)' --allow-tool 'shell(pytest:*)' --allow-tool 'shell(python3:*)' `
-    --allow-tool 'shell(py:*)' --allow-tool 'shell(pwsh:*)' --allow-tool 'shell(Get-Content:*)' `
-    --allow-tool 'shell(Select-String:*)' --allow-tool 'write(review/**)' --allow-tool 'read' `
+    --allow-tool 'shell(git diff:*)' --allow-tool 'shell(git log:*)' --allow-tool 'shell(git show:*)' `
+    --allow-tool 'shell(git status:*)' --allow-tool 'shell(git rev-parse:*)' `
+    --allow-tool 'shell(pytest:*)' --allow-tool 'shell(python3 scripts/:*)' --allow-tool 'shell(py -3 scripts/:*)' `
+    --allow-tool 'write(review/**)' --allow-tool 'read(app/**)' --allow-tool 'read(tests/**)' `
+    --allow-tool 'read(docs/**)' --allow-tool 'read(.github/**)' --allow-tool 'read(evals/**)' `
+    --allow-tool 'read(review/**)' `
     --deny-tool 'shell(git push:*)' --deny-tool 'shell(git commit:*)' --deny-tool 'shell(curl:*)' `
     --deny-tool 'shell(rm:*)'
 
