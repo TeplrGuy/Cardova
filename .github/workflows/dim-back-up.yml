@@ -1,10 +1,8 @@
-# Dim back up automatically on a trigger: a new code scanning alert on the default branch,
-# or a person adding the 'dim-back-up' label to any issue. Opens a PR that moves the dimmer
-# down one step and records why; disables auto-merge on open PRs right away.
+# A person can add the 'dim-back-up' label to an issue to propose a lower autonomy level.
+# GitHub Actions does not support code_scanning_alert as a workflow trigger; alerts
+# do not currently trigger this workflow automatically.
 name: dim-back-up
 on:
-  code_scanning_alert:
-    types: [created]
   issues:
     types: [labeled]
 permissions:
@@ -12,7 +10,7 @@ permissions:
   pull-requests: write
 jobs:
   dim:
-    if: github.event_name == 'code_scanning_alert' || github.event.label.name == 'dim-back-up'
+    if: github.event.label.name == 'dim-back-up'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,7 +20,7 @@ jobs:
           cur=$(python3 -c "import tomllib;print(tomllib.load(open('docs/factory-policy.toml','rb'))['level'])")
           [ "$cur" = low ] && { echo "Already at low."; exit 0; }
           to=$([ "$cur" = high ] && echo medium || echo low)
-          reason="${{ github.event_name == 'code_scanning_alert' && 'code scanning alert on default branch' || 'human call' }}"
+          reason="human call"
           git switch -c "factory/dim-$GITHUB_RUN_ID"
           python3 scripts/dim.py --to "$to" --reason "$reason (run $GITHUB_RUN_ID)"
           git -c user.name=factory-bot -c user.email=factory-bot@users.noreply.github.com commit -am "Factory: dim $cur -> $to"

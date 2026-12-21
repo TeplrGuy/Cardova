@@ -6,7 +6,6 @@ import pathlib
 import re
 import subprocess
 
-
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -58,8 +57,22 @@ def parse_answer_key(markdown):
 
 
 def load_json(path):
-    data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
-    return data if isinstance(data, list) else data.get("findings", [])
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = []
+        for line_number, line in enumerate(text.splitlines(), 1):
+            if line.strip():
+                try:
+                    data.append(json.loads(line))
+                except json.JSONDecodeError as exc:
+                    raise ValueError(f"{path}:{line_number}: invalid JSON finding") from exc
+    if isinstance(data, dict):
+        data = data.get("findings", [data])
+    if not isinstance(data, list) or not all(isinstance(item, (dict, str)) for item in data):
+        raise ValueError(f"{path}: expected a list of findings or JSON lines")
+    return data
 
 
 def github_findings(pr):
@@ -115,24 +128,30 @@ def finding_text(finding):
         return finding
     return " ".join(
         str(finding.get(key, ""))
-        for key in ("body", "content", "message", "text", "description")
+        for key in ("body", "content", "message", "text", "description", "claim")
         if finding.get(key)
     )
 
 
 def finding_file(finding):
+    if not isinstance(finding, dict):
+        return ""
     if "path" in finding:
         return finding["path"]
-    thread_context = finding.get("threadContext", {}) if isinstance(finding, dict) else {}
+    if "file" in finding:
+        return finding["file"]
+    thread_context = finding.get("threadContext", {})
     return thread_context.get("filePath", "").lstrip("/") or ""
 
 
 def finding_line(finding):
+    if not isinstance(finding, dict):
+        return None
     if "line" in finding:
         return finding.get("line")
     if "original_line" in finding:
         return finding.get("original_line")
-    thread_context = finding.get("threadContext", {}) if isinstance(finding, dict) else {}
+    thread_context = finding.get("threadContext", {})
     return thread_context.get("rightFileStart", {}).get("line")
 
 
@@ -170,24 +189,28 @@ def main():
         for item in parse_answer_key(git_show("docs/PLANTED-SCENARIOS.md"))
         if item["scenario"] == args.scenario_id
     ]
-    local = load_json(args.local) if args.local else []
-    github = github_findings(args.github)
-    ado = ado_findings(args.ado)
+    local = load_json(args.local) if args.local else None
+    github = github_findings(args.github) if args.github else None
+    ado = ado_findings(args.ado) if args.ado else None
 
-    escape_count = sum(
-        not matched(item, findings)
-        for findings in (local, github, ado)
-        for item in items
-    )
+    def result(item, findings):
+        if findings is None:
+            return "N/A"
+        return "YES" if matched(item, findings) else "NO"
+
+    def escapes(findings):
+        if findings is None:
+            return "N/A"
+        return str(sum(not matched(item, findings) for item in items))
 
     rows = []
     for item in items:
         rows.append(
             [
                 f"{item['item']} ({item['severity']})",
-                "YES" if matched(item, local) else "NO",
-                "YES" if matched(item, github) else "NO",
-                "YES" if matched(item, ado) else "NO",
+                result(item, local),
+                result(item, github),
+                result(item, ado),
             ]
         )
 
@@ -199,9 +222,9 @@ def main():
         table += "| " + " | ".join(row[i].ljust(widths[i]) for i in range(4)) + " |\n"
     table += (
         f"\nEscape count per surface: "
-        f"Local={sum(not matched(item, local) for item in items)}, "
-        f"GitHub={sum(not matched(item, github) for item in items)}, "
-        f"Azure DevOps={sum(not matched(item, ado) for item in items)}"
+        f"Local={escapes(local)}, "
+        f"GitHub={escapes(github)}, "
+        f"Azure DevOps={escapes(ado)}"
     )
 
     print(table)

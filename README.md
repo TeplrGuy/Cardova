@@ -1,10 +1,16 @@
-# HRS review factory demo
+---
+title: HRS review factory demo
+description: Code review factory demonstration and setup.
+---
+
+## HRS review factory demo
 
 A small Flask service with nine planted issues, plus the review factory around it at three autonomy
 levels: **low** (gates and context, developer drives), **medium** (agents triage, implement, review and
 repair; a person merges) and **high** (agents also create issues and repair findings; merge on policy).
 
-> Demo code only. Every credential-like value is a fake placeholder. Do not deploy.
+> Demo code only. Every credential-like value is a fake placeholder. Deploy as needed for the purpose of demo.
+> The application contains intentionally planted security defects; restrict demo environments and use synthetic data.
 
 ## Start here
 ```bash

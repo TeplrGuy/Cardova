@@ -3,9 +3,10 @@ title: Cardova Demo Readiness
 description: Status and manual steps for the LOW Cardova code-review demonstration
 ---
 
-# Cardova Demo Readiness
-
 ## Status
+
+The end-to-end factory is not ready. Local review, GitHub Actions, and Azure DevOps
+have not been verified together. Do not rely on these steps as a completed demo.
 
 | Platform | Level | 4211 PR | Pipelines or workflows | Last run |
 |----------|-------|---------|------------------------|----------|
@@ -34,10 +35,12 @@ scripts/review-local.sh
 # Ship to both platforms
 scripts/ship.sh scenario/5101-csv-export "5101: Export projects as CSV" 7 49
 # Compare after reviews land
-python3 scripts/compare.py S1 --local out/local-S1.json --github <pr#> --ado <pr-id> --markdown
+python3 scripts/compare.py S1 --local review/findings.jsonl --github <pr#> --ado <pr-id> --markdown
 # Reproduce the findings without changing the branch
 scripts/prove.sh S1 scenario/5101-csv-export
 ```
+
+Comparison reports `N/A` for a review surface when its input is omitted.
 
 ## Reset
 
@@ -67,5 +70,5 @@ az repos pr create --org https://dev.azure.com/contoso-uni --project Cardova --r
 * Azure DevOps pipeline path: `Pipelines > New pipeline`. Create `hrs-gates` from `platforms/azure-devops/gates.yml`, then queue a run on `feature/4211-client-filter`.
 * Azure DevOps pipeline path: `Project settings > Repositories > Cardova > Policies`. Add LOW build validation for `hrs-gates`, minimum 1 reviewer, comment resolution, and no auto-complete.
 * Azure DevOps pipeline path: `Project settings > Repositories > Security`. Allow the build service to contribute to pull requests if review threads are used.
-* Agentic workflows: `gh aw compile` did not complete in this Windows session. Run it from a working shell and commit generated `.lock.yml` files if it completes.
+* Agentic workflows: version 1.4.8 validated the five sources with `--no-emit`, with warnings. No `.lock.yml` files were generated and no agentic workflow has been verified on GitHub.
 * Local review: run `scripts/review-local.sh` in Git Bash or `scripts/review-local.ps1` in PowerShell. An interactive run may ask for approval for Git diff/log/show and pytest commands; the script intentionally keeps push, commit, curl, and rm denied.

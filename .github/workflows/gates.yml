@@ -15,6 +15,51 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt && python -m pytest -q
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ruff
+      - run: ruff check app tests scripts
+
+  sast:
+    runs-on: ubuntu-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install bandit
+      - run: bandit -q -r app -ll
+
+  sca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt --strict
+
+  dast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Start the application
+        run: |
+          flask --app app.main run --host 127.0.0.1 --port 5000 > flask.log 2>&1 &
+          echo $! > flask.pid
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5000/health && exit 0; sleep 1; done
+          cat flask.log
+          exit 1
+      - name: OWASP ZAP baseline scan
+        run: docker run --network host -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:5000/health -I
+
   test-integrity:
     runs-on: ubuntu-latest
     steps:
