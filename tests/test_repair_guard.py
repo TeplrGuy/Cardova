@@ -47,6 +47,24 @@ ROOT = Path(__file__).resolve().parent.parent
         ),
         ("--- a/app/../scripts/guard.py\n+++ b/app/../scripts/guard.py\n", 1, 10),
         ("diff --git a/app/data.bin b/app/data.bin\nBinary files differ\n", 1, 10),
+        (
+            (
+                "--- a/app/main.py\n+++ b/app/main.py\n@@ -1 +1 @@\n-old\n+new\n"
+                "Binary files a/scripts/guard.bin and b/scripts/guard.bin differ\n"
+            ),
+            1,
+            10,
+        ),
+        ("--- a/app/main.py\n+++ b/app/main.py\n@@ not a unified hunk\n-old\n+new\n", 1, 10),
+        ("--- a/tests/test_x.py\n+++ b/tests/helper.py\n@@ -1 +1 @@\n-import a\n+import b\n", 1, 10),
+        (
+            (
+                "diff --git a/tests/test_x.py b/tests/helper.py\n"
+                "similarity index 100%\ncopy from tests/test_x.py\ncopy to tests/helper.py\n"
+            ),
+            1,
+            0,
+        ),
         ("diff --git a/tests/__init__.py b/tests/__init__.py\ndeleted file mode 100644\n", 1, 10),
         (
             (

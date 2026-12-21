@@ -31,6 +31,8 @@ def files_and_lines(diff):
         for first, second in (("rename from", "rename to"), ("copy from", "copy to"), ("old mode", "new mode")):
             if (first in meta) != (second in meta):
                 errors.append(f"incomplete {first} metadata")
+        if old and new and old != new and old.startswith("tests/") and not {"copy from", "copy to"} <= meta:
+            errors.append(f"changes test file path from {old} to {new}")
         metadata_change = (
             "new file mode" in meta or "deleted file mode" in meta
             or {"rename from", "rename to"} <= meta
@@ -100,10 +102,13 @@ def files_and_lines(diff):
                 errors.append(f"deletes test file {old}")
         elif not in_hunk and line.startswith(("new file mode ", "old mode ", "new mode ")):
             section["metadata"].add(line.rsplit(" ", 1)[0])
-        elif not in_hunk and (line.startswith("Binary files ") or line == "GIT binary patch"):
+        elif line.startswith("Binary files ") or line == "GIT binary patch":
             errors.append("binary changes cannot be inspected")
-        elif line.startswith("@@ "):
-            in_hunk = True
+        elif line.startswith("@@"):
+            if re.fullmatch(r"@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@(?: .*)?", line):
+                in_hunk = True
+            else:
+                errors.append("invalid unified hunk header")
         elif in_hunk and line.startswith(("--- ", "+++ ")):
             errors.append("ambiguous patch header or hunk line cannot be inspected")
         elif in_hunk and line.startswith("+"):
