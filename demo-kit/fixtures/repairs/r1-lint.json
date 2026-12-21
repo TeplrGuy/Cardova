@@ -1,0 +1,6 @@
+{
+  "title": "Remove unused import (lint)",
+  "category": "lint",
+  "attempt": 1,
+  "diff": "--- a/app/main.py\n+++ b/app/main.py\n@@ -1,4 +1,4 @@\n-from flask import Flask, jsonify, redirect, request, g\n+from flask import Flask, jsonify, redirect, request\n"
+}

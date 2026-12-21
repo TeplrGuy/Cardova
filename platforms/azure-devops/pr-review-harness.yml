@@ -1,0 +1,38 @@
+# Medium and high: the lens review harness on every PR, headless with Copilot CLI, posted as one PR thread.
+# Runs next to the built-in Copilot reviewer (branch policy). Read-only tools; the thread is the only output.
+# Token: a fine-grained GitHub token with the "Copilot Requests" permission, stored as secret COPILOT_TOKEN.
+# Confirm the CLI flags and token variable in the Copilot CLI docs for your version.
+trigger: none
+pr: none   # attach as a non-blocking build validation policy on main
+pool: { vmImage: ubuntu-latest }
+steps:
+  - checkout: self
+    fetchDepth: 0
+  - task: NodeTool@0
+    inputs: { versionSpec: "22.x" }
+  - task: UsePythonVersion@0
+    inputs: { versionSpec: "3.12" }
+  - script: npm install -g @github/copilot && pip install -r requirements.txt
+    displayName: install
+  - script: |
+      set -euo pipefail
+      level=$(python -c "import tomllib;print(tomllib.load(open('docs/factory-policy.toml','rb'))['level'])")
+      if [ "$level" = low ]; then echo "Low autonomy: the harness runs locally only."; exit 0; fi
+      export BASE="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+      bash scripts/review-local.sh
+    displayName: lens review
+    env: { COPILOT_GITHUB_TOKEN: $(COPILOT_TOKEN) }
+  - script: |
+      [ -f review/evidence.md ] || exit 0
+      python - <<'PY'
+      import json, os, urllib.request
+      body = open("review/evidence.md", encoding="utf-8").read()[:60000]
+      url = (f"{os.environ['SYSTEM_COLLECTIONURI']}{os.environ['SYSTEM_TEAMPROJECT']}/_apis/git/repositories/"
+             f"{os.environ['BUILD_REPOSITORY_ID']}/pullRequests/{os.environ['SYSTEM_PULLREQUEST_PULLREQUESTID']}/threads?api-version=7.1")
+      data = json.dumps({"comments": [{"content": "### Lens review harness\n\n" + body, "commentType": 1}], "status": 1}).encode()
+      req = urllib.request.Request(url, data, {"Content-Type": "application/json",
+            "Authorization": "Bearer " + os.environ["SYSTEM_ACCESSTOKEN"]})
+      urllib.request.urlopen(req).read(); print("Posted the evidence bundle to the PR")
+      PY
+    displayName: post evidence bundle
+    env: { SYSTEM_ACCESSTOKEN: $(System.AccessToken) }

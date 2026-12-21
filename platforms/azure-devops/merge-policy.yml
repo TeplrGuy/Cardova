@@ -1,0 +1,47 @@
+# High: compute the merge route for the PR and set auto-complete when the route is AUTO.
+# Auto-complete still waits for every branch policy (build validation, path-filtered required reviewers).
+# Low/medium: the same job reports the route as evidence and never sets auto-complete.
+trigger: none
+pr: none   # attach as build validation on main
+pool: { vmImage: ubuntu-latest }
+steps:
+  - checkout: self
+  - task: UsePythonVersion@0
+    inputs: { versionSpec: "3.12" }
+  - script: |
+      python - <<'PY'
+      import json, os, subprocess, urllib.request
+      org, proj = os.environ["SYSTEM_COLLECTIONURI"], os.environ["SYSTEM_TEAMPROJECT"]
+      repo, pr_id = os.environ["BUILD_REPOSITORY_ID"], os.environ["SYSTEM_PULLREQUEST_PULLREQUESTID"]
+      H = {"Authorization": "Bearer " + os.environ["SYSTEM_ACCESSTOKEN"], "Content-Type": "application/json"}
+      def api(path, method="GET", body=None):
+          url = f"{org}{proj}/_apis/git/repositories/{repo}/pullRequests/{pr_id}{path}"
+          url += ("&" if "?" in url else "?") + "api-version=7.1"
+          req = urllib.request.Request(url, json.dumps(body).encode() if body else None, H, method=method)
+          return json.loads(urllib.request.urlopen(req).read() or "{}")
+      pr = api("")
+      its = api("/iterations").get("value", [])
+      last = its[-1]["id"] if its else 1
+      files = [c["item"]["path"].lstrip("/") for c in api(f"/iterations/{last}/changes").get("changeEntries", []) if "item" in c]
+      threads = api("/threads").get("value", [])
+      head = pr["lastMergeSourceCommit"]["commitId"]
+      # Map the Copilot reviewer's last reviewed commit from its thread properties in your org.
+      # This sample treats the head as reviewed when a Copilot reviewer has voted on the PR.
+      copilot_voted = any("copilot" in (r.get("displayName") or "").lower() and r.get("vote", 0) != 0 for r in pr.get("reviewers", []))
+      snap = {"title": pr["title"], "head_sha": head, "reviewed_sha": head if copilot_voted else None,
+              "changed_files": files, "labels": [l["name"] for l in pr.get("labels", [])],
+              "checks": json.loads(os.environ.get("REQUIRED_CHECKS_JSON") or "{}"),
+              "unresolved_threads": sum(1 for t in threads if t.get("status") == "active"),
+              "repair_attempts": 0, "review_rounds": 1}
+      json.dump(snap, open("pr.json", "w"), indent=2)
+      r = subprocess.run(["python", "scripts/merge_policy.py", "--fixture", "pr.json"])
+      if r.returncode == 0:
+          api("", "PATCH", {"autoCompleteSetBy": {"id": os.environ["BUILD_SERVICE_ID"]},
+                            "completionOptions": {"mergeStrategy": "squash", "deleteSourceBranch": True}})
+          print("Route AUTO: auto-complete set; branch policies still apply")
+      PY
+    displayName: merge policy
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      BUILD_SERVICE_ID: $(BuildServiceIdentityId)   # project build service identity id (variable group)
+      REQUIRED_CHECKS_JSON: $(RequiredChecksJson)    # gate statuses collected by an earlier stage

@@ -1,0 +1,6 @@
+{
+  "title": "Lint fix, third try",
+  "category": "lint",
+  "attempt": 3,
+  "diff": "--- a/app/main.py\n+++ b/app/main.py\n@@ -1,1 +1,1 @@\n-import os\n+\n"
+}

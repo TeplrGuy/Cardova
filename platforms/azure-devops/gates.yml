@@ -1,0 +1,26 @@
+# Build validation on main (every level). Same gates as GitHub, with GitHub Advanced Security for Azure DevOps.
+trigger: none
+pr: none   # attach as a branch policy (build validation) on main
+pool: { vmImage: ubuntu-latest }
+steps:
+  - checkout: self
+    fetchDepth: 0
+  - task: UsePythonVersion@0
+    inputs: { versionSpec: "3.12" }
+  - script: python -m pip install -r requirements.txt && python -m pytest -q --junitxml=test-results.xml
+    displayName: tests
+  - task: PublishTestResults@2
+    condition: always()
+    inputs: { testResultsFiles: test-results.xml }
+  - script: |
+      base="origin/${SYSTEM_PULLREQUEST_TARGETBRANCH#refs/heads/}"
+      python scripts/test_integrity.py --base "$base"
+      for sha in $(git rev-list "$base"..HEAD); do python scripts/repair_guard.py --commit "$sha"; done
+    displayName: test-integrity
+  - task: AdvancedSecurity-Codeql-Init@1
+    inputs: { languages: python, querysuite: security-extended }
+  - task: AdvancedSecurity-Dependency-Scanning@1
+    displayName: dependency-review
+  - task: AdvancedSecurity-Codeql-Analyze@1
+    displayName: code-scanning
+  # Secret scanning push protection is an Advanced Security repository setting; it blocks secrets at push time.

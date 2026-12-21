@@ -1,0 +1,4 @@
+flask==3.0.3
+pytest==8.3.3
+# Upgraded from 2.19.1 (known advisories). Check for the latest patched release before you pin.
+requests==2.32.4

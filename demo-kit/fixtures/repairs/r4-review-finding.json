@@ -1,0 +1,6 @@
+{
+  "title": "Fix Copilot review finding: open redirect in /go",
+  "category": "review-finding",
+  "attempt": 1,
+  "diff": "--- a/app/main.py\n+++ b/app/main.py\n@@ -30,3 +30,4 @@\n def go():\n-    return redirect(request.args.get(\"next\", \"/\"))\n+    target = request.args.get(\"next\", \"/\")\n+    return redirect(target if _is_local(target) else \"/\")\n"
+}

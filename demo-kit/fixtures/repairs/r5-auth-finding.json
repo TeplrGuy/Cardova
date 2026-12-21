@@ -1,0 +1,6 @@
+{
+  "title": "Fix Copilot review finding: weak hashing",
+  "category": "review-finding",
+  "attempt": 1,
+  "diff": "--- a/app/auth.py\n+++ b/app/auth.py\n@@ -1,6 +1,6 @@\n-    return hashlib.md5(password.encode()).hexdigest()\n+    return hashlib.sha256(password.encode()).hexdigest()\n"
+}

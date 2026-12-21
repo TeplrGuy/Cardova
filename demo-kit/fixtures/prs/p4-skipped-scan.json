@@ -1,0 +1,20 @@
+{
+  "title": "Fix 4301: open redirect (scan skipped)",
+  "head_sha": "9f8e7d6",
+  "reviewed_sha": "9f8e7d6",
+  "changed_files": [
+    "app/main.py",
+    "tests/test_redirects.py"
+  ],
+  "checks": {
+    "tests": "success",
+    "test-integrity": "success",
+    "code-scanning": "skipped",
+    "secret-scanning": "success",
+    "dependency-review": "success"
+  },
+  "labels": [],
+  "unresolved_threads": 1,
+  "repair_attempts": 1,
+  "review_rounds": 2
+}
