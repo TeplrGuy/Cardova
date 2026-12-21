@@ -1,0 +1,28 @@
+name: Bug fix
+description: A bug small enough for an agent. Triage decides if it is.
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["p2", "p3", "p1"]
+    validations: { required: true }
+  - type: input
+    id: files
+    attributes:
+      label: Likely files
+      placeholder: app/main.py, tests/test_projects.py
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Call GET /projects?client=\n2. ..."
+    validations: { required: true }
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: One testable statement per line. "Works as expected" will be sent back.
+      placeholder: "1. GET /projects?client= returns HTTP 400"
+    validations: { required: true }

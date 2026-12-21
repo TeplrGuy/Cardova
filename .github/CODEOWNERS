@@ -1,0 +1,9 @@
+# Owned paths always need their owner's approval, at every autonomy level.
+# Paths with no owner here (app/main.py, tests/) are where high autonomy may merge on policy.
+/app/auth.py              @hrs-security-champions
+/app/db.py                @hrs-security-champions
+/requirements.txt         @hrs-maintainers
+/.github/                 @hrs-maintainers
+/scripts/                 @hrs-maintainers
+/platforms/               @hrs-maintainers
+/docs/factory*            @hrs-factory-owners

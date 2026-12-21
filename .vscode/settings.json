@@ -1,0 +1,20 @@
+{
+  // Low autonomy sandbox for agent mode: safe read/test commands run without a prompt,
+  // anything that publishes, deletes or reaches the network always asks.
+  "chat.tools.terminal.autoApprove": {
+    "git status": true,
+    "git diff": true,
+    "git log": true,
+    "pytest": true,
+    "python scripts/": true,
+    "python3 scripts/": true,
+    "git push": false,
+    "git reset": false,
+    "rm": false,
+    "curl": false,
+    "Invoke-WebRequest": false
+  },
+  // Secret detection inside /security-review (default on from Jan 29, 2027)
+  "chat.copilot.securityReview.secretDetection.enabled": true,
+  "python.testing.pytestEnabled": true
+}
