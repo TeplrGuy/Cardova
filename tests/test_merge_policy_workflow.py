@@ -13,7 +13,6 @@ BASH = (
 )
 
 
-@pytest.mark.skipif(not BASH or not Path(BASH).exists(), reason="Bash is required")
 @pytest.mark.parametrize(
     ("policy_exit", "expected_exit", "expected_route"),
     [(0, 0, "route=auto"), (10, 0, "route=human"), (2, 2, None)],
@@ -21,6 +20,8 @@ BASH = (
 def test_workflow_preserves_merge_policy_exit_status(
     tmp_path, policy_exit, expected_exit, expected_route
 ):
+    if not BASH or not Path(BASH).exists():
+        pytest.fail("Bash is required to validate the merge-policy workflow")
     workflow = (ROOT / ".github" / "workflows" / "merge-policy.yml").read_text(
         encoding="utf-8"
     )
