@@ -1,4 +1,5 @@
 .venv/
+.performance-venv/
 __pycache__/
 *.db
 review/
