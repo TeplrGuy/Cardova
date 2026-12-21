@@ -4,6 +4,9 @@ on:
     branches: [work/agentic-smoke-check]
 permissions:
   contents: read
+engine:
+  id: copilot
+  model: gpt-5.3-codex
 safe-outputs:
   upload-artifact:
     max-uploads: 1
